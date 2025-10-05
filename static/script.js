@@ -1,0 +1,1904 @@
+// Initialize Socket.IO connection
+const socket = io();
+
+// DOM elements
+const fileInput = document.getElementById('fileInput');
+const uploadArea = document.getElementById('uploadArea');
+const fileControls = document.getElementById('fileControls');
+const fileName = document.getElementById('fileName');
+const fileDuration = document.getElementById('fileDuration');
+const playBtn = document.getElementById('playBtn');
+const stopBtn = document.getElementById('stopBtn');
+const restartBtn = document.getElementById('restartBtn');
+const progressFill = document.getElementById('progressFill');
+const progressSlider = document.getElementById('progressSlider');
+const progressThumb = document.getElementById('progressThumb');
+const currentTime = document.getElementById('currentTime');
+const totalTime = document.getElementById('totalTime');
+const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+const chordCount = document.getElementById('chordCount');
+const currentChord = document.getElementById('currentChord');
+const historyList = document.getElementById('historyList');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const lastNote = document.getElementById('lastNote');
+
+// State variables
+let currentFile = null;
+let isPlaying = false;
+let isPaused = false;
+let chordHistory = [];
+let allChords = [];
+let duration = 0;
+
+// Audio context and SoundFont synthesis
+let audioContext = null;
+let masterGain = null;
+let activeNotes = new Map(); // Track active notes for polyphony
+let pianoInstrument = null;
+let soundFontLoaded = false;
+
+// Initialize audio context
+function initAudioContext() {
+    if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioContext.createGain();
+        masterGain.gain.value = 0.8; // Master volume (100%)
+        masterGain.connect(audioContext.destination);
+
+        // Auto-resume audio context if suspended
+        if (audioContext.state === 'suspended') {
+            audioContext.resume();
+        }
+
+        // Load SoundFont when audio context is initialized
+        loadPiano();
+    }
+    return audioContext.state === 'running';
+}
+
+// Load the piano soundfont using Soundfont.js
+async function loadPiano() {
+    const statusElement = document.getElementById('soundFontStatus');
+
+    try {
+        // Hide the status element
+        if (statusElement) {
+            statusElement.style.display = 'none';
+        }
+
+        // Check if Soundfont library is available
+        if (typeof Soundfont === 'undefined') {
+            throw new Error('Soundfont library not loaded');
+        }
+
+        if (!pianoInstrument) {
+            pianoInstrument = await Soundfont.instrument(audioContext, 'acoustic_grand_piano', {
+                soundfont: 'SalamanderGrandPiano',
+                destination: masterGain
+            });
+            soundFontLoaded = true;
+            console.log("✅ Piano SoundFont loaded!");
+        }
+
+    } catch (error) {
+        console.warn('Failed to load SoundFont, falling back to oscillators:', error);
+        soundFontLoaded = false;
+    }
+}
+
+
+
+// Note frequency mapping
+const noteFrequencies = (() => {
+    const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const frequencies = {};
+
+    for (let octave = 0; octave <= 8; octave++) {
+        for (let i = 0; i < notes.length; i++) {
+            // semitone distance from A4
+            const semitoneFromA4 = i - 9 + 12 * (octave - 4);
+            const freq = 440 * Math.pow(2, semitoneFromA4 / 12);
+            frequencies[`${notes[i]}${octave}`] = parseFloat(freq.toFixed(2));
+        }
+    }
+
+    // Optional: also add note names without octave (defaults to 4)
+    for (let i = 0; i < notes.length; i++) {
+        frequencies[notes[i]] = frequencies[`${notes[i]}4`];
+    }
+
+    return frequencies;
+})();
+
+
+// Play a note with SoundFont or fallback to Web Audio API
+function playNote(noteName, duration = 1.2) {
+    if (!initAudioContext()) {
+        console.warn('Audio context not available');
+        return;
+    }
+
+    if (soundFontLoaded && pianoInstrument) {
+        playSoundFontNote(noteName, duration);
+    } else {
+        playOscillatorNote(noteName, duration);
+    }
+}
+
+// Play note using SoundFont
+async function playSoundFontNote(noteName, duration = 1.2) {
+    try {
+        if (!pianoInstrument) await loadPiano();
+
+        console.log(`🎶 Playing: ${noteName}`);
+        const now = audioContext.currentTime;
+        const player = pianoInstrument.play(noteName, now, { duration });
+
+        // Track active note for stopping if needed
+        activeNotes.set(noteName, { player, stopTime: now + duration });
+        setTimeout(() => activeNotes.delete(noteName), duration * 1000 + 200);
+
+        return player;
+
+    } catch (error) {
+        console.warn('SoundFont playback failed, falling back to oscillator:', error);
+        playOscillatorNote(noteName, duration);
+    }
+}
+
+
+
+// Fallback oscillator-based note playing
+function playOscillatorNote(noteName, duration = 1.2) {
+    const frequency = noteFrequencies[noteName];
+    if (!frequency) {
+        console.warn('No frequency found for note:', noteName);
+        return;
+    }
+
+    const now = audioContext.currentTime;
+    const gainNode = audioContext.createGain();
+    gainNode.gain.setValueAtTime(0, now);
+    gainNode.connect(masterGain);
+
+    // 🎹 Create multiple detuned oscillators for richer, more natural tone
+    const oscillators = [];
+    const detuneCents = [-3, 0, +2]; // small detune for realism
+    const gains = [0.3, 0.4, 0.2];
+
+    detuneCents.forEach((detune, idx) => {
+        const osc = audioContext.createOscillator();
+        osc.type = idx === 1 ? 'triangle' : 'sine'; // mix types for complex tone
+        osc.frequency.setValueAtTime(frequency, now);
+        osc.detune.setValueAtTime(detune, now);
+
+        const oscGain = audioContext.createGain();
+        oscGain.gain.value = gains[idx];
+
+        osc.connect(oscGain).connect(gainNode);
+        osc.start(now);
+        osc.stop(now + duration);
+        oscillators.push({ osc, oscGain });
+    });
+
+    // ✨ Add subtle overtone (4th harmonic) for brightness
+    const overtone = audioContext.createOscillator();
+    overtone.type = 'sine';
+    overtone.frequency.setValueAtTime(frequency * 4, now);
+    const overtoneGain = audioContext.createGain();
+    overtoneGain.gain.value = 0.05;
+    overtone.connect(overtoneGain).connect(gainNode);
+    overtone.start(now);
+    overtone.stop(now + duration);
+
+    // 🪶 ADSR Envelope (piano-like)
+    // Very fast attack, quick decay, long tail
+    gainNode.gain.linearRampToValueAtTime(1.0, now + 0.01);        // Attack
+    gainNode.gain.exponentialRampToValueAtTime(0.4, now + 0.15);   // Decay
+    gainNode.gain.exponentialRampToValueAtTime(0.2, now + 0.5);    // Sustain
+    gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration); // Release
+
+    // 🧹 Cleanup
+    activeNotes.set(noteName, { oscillators, overtone, gainNode, stopTime: now + duration });
+    setTimeout(() => activeNotes.delete(noteName), duration * 1000 + 200);
+}
+
+function stopNote(noteName) {
+    const noteData = activeNotes.get(noteName);
+    if (!noteData) return;
+
+    // Stop SoundFont player
+    if (noteData.player && noteData.player.stop) {
+        try {
+            noteData.player.stop();
+        } catch (e) {
+            // Player might already be stopped
+        }
+    }
+
+    // Stop oscillators (fallback)
+    if (noteData.oscillators) {
+        const now = audioContext.currentTime;
+        if (noteData.gainNode) {
+            noteData.gainNode.gain.cancelScheduledValues(now);
+            noteData.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        }
+
+        noteData.oscillators.forEach(({ osc }) => {
+            try {
+                osc.stop(now + 0.05);
+            } catch (e) {
+                // Oscillator might already be stopped
+            }
+        });
+
+        if (noteData.overtone) {
+            try {
+                noteData.overtone.stop(now + 0.05);
+            } catch (e) {
+                // Overtone might already be stopped
+            }
+        }
+    }
+
+    activeNotes.delete(noteName);
+}
+
+
+// File upload handling
+uploadArea.addEventListener('click', () => fileInput.click());
+uploadArea.addEventListener('dragover', handleDragOver);
+uploadArea.addEventListener('dragleave', handleDragLeave);
+uploadArea.addEventListener('drop', handleDrop);
+fileInput.addEventListener('change', handleFileSelect);
+
+function handleDragOver(e) {
+    e.preventDefault();
+    uploadArea.classList.add('dragover');
+}
+
+function handleDragLeave(e) {
+    e.preventDefault();
+    uploadArea.classList.remove('dragover');
+}
+
+function handleDrop(e) {
+    e.preventDefault();
+    uploadArea.classList.remove('dragover');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        handleFile(files[0]);
+    }
+}
+
+function handleFileSelect(e) {
+    if (e.target.files.length > 0) {
+        handleFile(e.target.files[0]);
+    }
+}
+
+function resetPlayerState() {
+    // Stop any current playback
+    if (isPlaying || isPaused) {
+        fetch('/stop')
+            .then(response => response.json())
+            .catch(error => console.log('Stop request failed:', error));
+    }
+
+    // Reset state variables
+    isPlaying = false;
+    isPaused = false;
+    isDragging = false;
+
+    // Reset UI elements
+    updateSliderPosition(0);
+    currentTime.textContent = '0:00';
+
+    // Reset chord display
+    currentChord.querySelector('.chord-name').textContent = 'No chord detected';
+    currentChord.querySelector('.chord-time').textContent = '';
+
+    // Update button visibility to initial state
+    updateButtonVisibility();
+}
+
+function handleFile(file) {
+    if (!file.name.toLowerCase().endsWith('.mid') && !file.name.toLowerCase().endsWith('.midi')) {
+        showStatus('Please select a MIDI file (.mid or .midi)', 'error');
+        return;
+    }
+
+    // Reset player state before uploading new file
+    resetPlayerState();
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    showStatus('Uploading file...', 'loading');
+
+    fetch('/upload', {
+        method: 'POST',
+        body: formData
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                currentFile = data.filename;
+                duration = data.duration;
+                fileName.textContent = `File: ${data.filename}`;
+                fileDuration.textContent = `Duration: ${formatTime(data.duration)}`;
+                totalTime.textContent = formatTime(data.duration);
+                fileControls.style.display = 'block';
+                updateButtonVisibility(); // Initialize button visibility
+                showStatus('File uploaded successfully', 'success');
+            } else {
+                showStatus(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            showStatus('Upload failed: ' + error.message, 'error');
+        });
+}
+
+// Playback controls - Play/Pause toggle
+playBtn.addEventListener('click', () => {
+    if (!currentFile) return;
+
+    if (isPlaying) {
+        // Pause
+        fetch('/pause')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    pausePlayback();
+                    showStatus('Playback paused', 'success');
+                }
+            })
+            .catch(error => {
+                showStatus('Pause failed: ' + error.message, 'error');
+            });
+    } else {
+        // Play/Resume
+        fetch(`/play/${currentFile}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    startPlayback();
+                    showStatus('Playing...', 'playing');
+                } else {
+                    showStatus(data.error, 'error');
+                }
+            })
+            .catch(error => {
+                showStatus('Playback failed: ' + error.message, 'error');
+            });
+    }
+});
+
+// Stop button acts as Resume
+stopBtn.addEventListener('click', () => {
+    if (!currentFile) return;
+
+    if (isPaused) {
+        // Resume
+        fetch(`/play/${currentFile}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    startPlayback();
+                    showStatus('Playback resumed', 'playing');
+                } else {
+                    showStatus(data.error, 'error');
+                }
+            })
+            .catch(error => {
+                showStatus('Resume failed: ' + error.message, 'error');
+            });
+    }
+});
+
+// Remove the separate stop button handler since it's now integrated with play button
+
+restartBtn.addEventListener('click', () => {
+    if (!currentFile) return;
+
+    fetch(`/restart/${currentFile}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                restartPlayback();
+                showStatus('Playback restarted', 'playing');
+            } else {
+                showStatus(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            showStatus('Restart failed: ' + error.message, 'error');
+        });
+});
+
+clearHistoryBtn.addEventListener('click', () => {
+    socket.emit('clear_history');
+});
+
+// Draggable progress slider
+let isDragging = false;
+
+function updateSliderPosition(percentage) {
+    progressFill.style.width = `${percentage}%`;
+    progressThumb.style.left = `${percentage}%`;
+}
+
+function seekToPosition(percentage) {
+    if (!currentFile || !duration) return;
+
+    const seekTime = (percentage / 100) * duration;
+
+    // Update time display immediately, even during pause
+    currentTime.textContent = formatTime(seekTime);
+
+    // Send seek request to server
+    fetch('/seek', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            filename: currentFile,
+            position: seekTime
+        })
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showStatus(`Seeked to ${formatTime(seekTime)}`, 'success');
+            } else {
+                showStatus(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            showStatus('Seek failed: ' + error.message, 'error');
+        });
+}
+
+// Mouse events for slider
+progressSlider.addEventListener('mousedown', (e) => {
+    if (!currentFile || !duration) return;
+
+    isDragging = true;
+    const rect = progressSlider.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const percentage = Math.max(0, Math.min(100, (clickX / rect.width) * 100));
+
+    updateSliderPosition(percentage);
+    seekToPosition(percentage);
+});
+
+document.addEventListener('mousemove', (e) => {
+    if (!isDragging || !currentFile || !duration) return;
+
+    const rect = progressSlider.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const percentage = Math.max(0, Math.min(100, (clickX / rect.width) * 100));
+
+    updateSliderPosition(percentage);
+    seekToPosition(percentage);
+});
+
+document.addEventListener('mouseup', () => {
+    isDragging = false;
+});
+
+// Touch events for mobile
+progressSlider.addEventListener('touchstart', (e) => {
+    if (!currentFile || !duration) return;
+
+    e.preventDefault();
+    isDragging = true;
+    const rect = progressSlider.getBoundingClientRect();
+    const touch = e.touches[0];
+    const clickX = touch.clientX - rect.left;
+    const percentage = Math.max(0, Math.min(100, (clickX / rect.width) * 100));
+
+    updateSliderPosition(percentage);
+    seekToPosition(percentage);
+});
+
+document.addEventListener('touchmove', (e) => {
+    if (!isDragging || !currentFile || !duration) return;
+
+    e.preventDefault();
+    const rect = progressSlider.getBoundingClientRect();
+    const touch = e.touches[0];
+    const clickX = touch.clientX - rect.left;
+    const percentage = Math.max(0, Math.min(100, (clickX / rect.width) * 100));
+
+    updateSliderPosition(percentage);
+    seekToPosition(percentage);
+});
+
+document.addEventListener('touchend', () => {
+    isDragging = false;
+});
+
+function startPlayback() {
+    isPlaying = true;
+    isPaused = false;
+    updateButtonVisibility();
+}
+
+function pausePlayback() {
+    isPlaying = false;
+    isPaused = true;
+    updateButtonVisibility();
+}
+
+function stopPlayback() {
+    isPlaying = false;
+    isPaused = false;
+    updateButtonVisibility();
+    updateSliderPosition(0);
+    currentTime.textContent = '0:00';
+}
+
+function restartPlayback() {
+    resetPlayerState();
+}
+
+function updateButtonVisibility() {
+    const playIcon = playBtn.querySelector('i');
+    const stopIcon = stopBtn.querySelector('i');
+
+    if (isPlaying) {
+        // Playing State: Show Pause + Restart
+        playIcon.className = 'fas fa-pause';
+        playBtn.style.display = 'flex';
+        stopBtn.style.display = 'none';
+        restartBtn.style.display = 'flex';
+    } else if (isPaused) {
+        // Paused State: Show Resume + Restart
+        playBtn.style.display = 'none';
+        stopIcon.className = 'fas fa-play';
+        stopBtn.style.display = 'flex';
+        restartBtn.style.display = 'flex';
+    } else {
+        // Initial/Stopped State: Show only Play
+        playIcon.className = 'fas fa-play';
+        playBtn.style.display = 'flex';
+        stopBtn.style.display = 'none';
+        restartBtn.style.display = 'none';
+    }
+}
+
+// Virtual piano handling
+const pianoKeys = document.querySelectorAll('.key');
+pianoKeys.forEach(key => {
+    key.addEventListener('mousedown', () => pressKey(key));
+    key.addEventListener('mouseup', () => releaseKey(key));
+    key.addEventListener('mouseleave', () => releaseKey(key));
+});
+
+function pressKey(keyElement) {
+    const note = keyElement.dataset.note;
+    keyElement.classList.add('active');
+
+    // Play audio
+    playNote(note, 1.0);
+
+    socket.emit('press_key', { key: note });
+}
+
+function releaseKey(keyElement) {
+    const note = keyElement.dataset.note;
+    keyElement.classList.remove('active');
+
+    // Stop the note audio
+    stopNote(note);
+}
+
+// Keyboard support for piano
+document.addEventListener('keydown', (e) => {
+    const keyMap = {
+        'a': 'C4', 'w': 'C#4', 's': 'D4', 'e': 'D#4', 'd': 'E4',
+        'f': 'F4', 't': 'F#4', 'g': 'G4', 'y': 'G#4', 'h': 'A4',
+        'u': 'A#4', 'j': 'B4'
+    };
+
+    const note = keyMap[e.key.toLowerCase()];
+    if (note && !e.repeat) {
+        const keyElement = document.querySelector(`[data-note="${note}"]`);
+        if (keyElement) {
+            pressKey(keyElement);
+        }
+    }
+});
+
+document.addEventListener('keyup', (e) => {
+    const keyMap = {
+        'a': 'C4', 'w': 'C#4', 's': 'D4', 'e': 'D#4', 'd': 'E4',
+        'f': 'F4', 't': 'F#4', 'g': 'G4', 'y': 'G#4', 'h': 'A4',
+        'u': 'A#4', 'j': 'B4'
+    };
+
+    const note = keyMap[e.key.toLowerCase()];
+    if (note) {
+        const keyElement = document.querySelector(`[data-note="${note}"]`);
+        if (keyElement) {
+            releaseKey(keyElement);
+        }
+    }
+});
+
+// Remove duplicate socket handlers since they're now in showStatus function
+
+socket.on('note_played', (data) => {
+    lastNote.textContent = data.note;
+
+    // Play audio for MIDI playback
+    playNote(data.note, 0.5);
+
+    // Visual feedback for played note - normalize to piano octave range
+    const noteWithoutOctave = data.note.replace(/\d+$/, ''); // Remove octave number
+    const normalizedNote = noteWithoutOctave + '4'; // Map to octave 4
+
+    // Try to find the key with the normalized note, or fall back to octave 5 for higher notes
+    let keyElement = document.querySelector(`[data-note="${normalizedNote}"]`);
+    if (!keyElement && noteWithoutOctave !== 'C') {
+        // For notes that don't exist in octave 4 (like high C), try octave 5
+        keyElement = document.querySelector(`[data-note="${noteWithoutOctave}5"]`);
+    }
+
+    if (keyElement) {
+        keyElement.classList.add('active');
+
+        setTimeout(() => {
+            keyElement.classList.remove('active');
+        }, 300);
+    }
+});
+
+socket.on('chord_update', (data) => {
+    updateChordDisplay(data.chords);
+    if (data.all_chords) {
+        updateChordHistory(data.all_chords);
+    }
+});
+
+socket.on('progress_update', (data) => {
+    updateProgress(data.position, data.duration, data.percentage);
+});
+
+socket.on('history_cleared', () => {
+    allChords = [];
+    updateChordHistory([]);
+    showStatus('Chord history cleared', 'success');
+});
+
+socket.on('playback_finished', () => {
+    stopPlayback();
+    showStatus('Playback finished', 'success');
+});
+
+socket.on('error', (data) => {
+    showStatus(data.message, 'error');
+});
+
+// Chord display functions
+function updateChordDisplay(chords) {
+    const chordNameEl = currentChord.querySelector('.chord-name');
+    const chordTimeEl = currentChord.querySelector('.chord-time');
+
+    if (chords.length === 0) {
+        chordNameEl.textContent = 'No Chord';
+        chordTimeEl.textContent = '';
+        return;
+    }
+
+    // Get the most recent chord
+    const latestChord = chords[chords.length - 1];
+    const [chordName, timestamp] = latestChord;
+
+    // Check if this is a new chord (different from current display)
+    const isNewChord = chordNameEl.textContent !== chordName;
+
+    // Update current chord display
+    chordNameEl.textContent = chordName;
+    chordTimeEl.textContent = new Date(timestamp * 1000).toLocaleTimeString();
+
+    // Note: Automatic chord playback disabled for main analyze tab
+}
+
+// Parse chord name to note array (e.g., "CMj" -> ["C", "E", "G"])
+function parseChordToNotes(chordName) {
+    const chordMatch = chordName.match(/^([A-G]#?)(.+)$/);
+    if (chordMatch) {
+        const [, root, type] = chordMatch;
+        return getChordKeys(root, type);
+    }
+    return null;
+}
+
+function updateChordHistory(chords) {
+    // Check if chord list has changed
+    const chordsChanged = JSON.stringify(allChords) !== JSON.stringify(chords);
+
+    if (chordsChanged) {
+        // Only rebuild the list when chords actually change
+        allChords = chords;
+
+        // Update chord count
+        chordCount.textContent = `${chords.length} chord${chords.length !== 1 ? 's' : ''}`;
+
+        // Clear existing history
+        historyList.innerHTML = '';
+
+        if (chords.length === 0) {
+            historyList.innerHTML = `
+                <div class="empty-message">
+                    <i class="fas fa-music"></i>
+                    <p>Play some notes to see chord detection</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Display all chords (newest first - already sorted by backend)
+        chords.forEach(([chordName, timestamp], index) => {
+            const chordItem = document.createElement('div');
+            chordItem.className = 'chord-item';
+            chordItem.dataset.timestamp = timestamp; // Store timestamp for updates
+
+            const timeStr = new Date(timestamp * 1000).toLocaleTimeString();
+            const timeAgo = getTimeAgo(timestamp);
+
+            chordItem.innerHTML = `
+                <span class="chord-item-name">${chordName}</span>
+                <span class="chord-item-time" title="${timeStr}">${timeAgo}</span>
+            `;
+
+            // Add entrance animation for new items
+            if (index < 3) {
+                chordItem.style.opacity = '0';
+                chordItem.style.transform = 'translateX(-20px)';
+                historyList.appendChild(chordItem);
+
+                setTimeout(() => {
+                    chordItem.style.transition = 'all 0.3s ease';
+                    chordItem.style.opacity = '1';
+                    chordItem.style.transform = 'translateX(0)';
+                }, index * 50);
+            } else {
+                historyList.appendChild(chordItem);
+            }
+        });
+    } else {
+        // Just update the time display without rebuilding
+        updateChordTimeDisplays();
+    }
+}
+
+// Function to update only the time displays
+function updateChordTimeDisplays() {
+    const chordItems = historyList.querySelectorAll('.chord-item');
+    chordItems.forEach(chordItem => {
+        const timestamp = parseFloat(chordItem.dataset.timestamp);
+        if (timestamp) {
+            const timeElement = chordItem.querySelector('.chord-item-time');
+            if (timeElement) {
+                const timeStr = new Date(timestamp * 1000).toLocaleTimeString();
+                const timeAgo = getTimeAgo(timestamp);
+                timeElement.textContent = timeAgo;
+                timeElement.title = timeStr;
+            }
+        }
+    });
+}
+
+function updateProgress(position, totalDuration, percentage) {
+    if (!isDragging) { // Only update if not dragging
+        updateSliderPosition(percentage);
+    }
+    currentTime.textContent = formatTime(position);
+    if (totalDuration > 0) {
+        totalTime.textContent = formatTime(totalDuration);
+    }
+}
+
+function getTimeAgo(timestamp) {
+    const now = Date.now() / 1000;
+    const diff = now - timestamp;
+
+    if (diff < 1) return 'Just now';
+    if (diff < 60) return `${Math.floor(diff)}s ago`;
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    return `${Math.floor(diff / 3600)}h ago`;
+}
+
+function formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+// Status display function
+function showStatus(message, type = 'info') {
+    statusText.textContent = message;
+    statusDot.className = 'status-dot';
+
+    if (type === 'error') {
+        statusDot.style.background = 'var(--error)';
+    } else if (type === 'playing') {
+        statusDot.style.background = 'var(--primary)';
+    } else if (type === 'success') {
+        statusDot.style.background = 'var(--success)';
+    } else {
+        statusDot.style.background = 'var(--success)';
+    }
+
+    // Auto-clear status after 5 seconds for non-persistent states
+    if (type !== 'playing') {
+        setTimeout(() => {
+            if (statusText.textContent === message) {
+                statusText.textContent = 'Ready';
+                statusDot.style.background = 'var(--success)';
+            }
+        }, 5000);
+    }
+}
+
+
+
+// Connection status updates
+socket.on('connect', () => {
+    const connectionStatus = document.getElementById('connectionStatus');
+    const indicator = connectionStatus.querySelector('.status-dot');
+    const text = connectionStatus.querySelector('span');
+
+    indicator.style.background = 'var(--success)';
+    text.textContent = 'Connected';
+    showStatus('Connected to server', 'success');
+});
+
+socket.on('disconnect', () => {
+    const connectionStatus = document.getElementById('connectionStatus');
+    const indicator = connectionStatus.querySelector('.status-dot');
+    const text = connectionStatus.querySelector('span');
+
+    indicator.style.background = 'var(--error)';
+    text.textContent = 'Disconnected';
+    showStatus('Disconnected from server', 'error');
+});
+
+// Request chord updates periodically (less frequent to reduce flickering)
+setInterval(() => {
+    socket.emit('get_chords');
+}, 2000);
+
+// Tab System
+const navTabs = document.querySelectorAll('.nav-tab');
+const tabContents = document.querySelectorAll('.tab-content');
+
+navTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+        const targetTab = tab.dataset.tab;
+
+        // Remove active class from all nav tabs and contents
+        navTabs.forEach(nav => nav.classList.remove('active'));
+        tabContents.forEach(content => content.classList.remove('active'));
+
+        // Add active class to clicked nav tab and corresponding content
+        tab.classList.add('active');
+        document.getElementById(`${targetTab}-tab`).classList.add('active');
+    });
+});
+
+// Learn Tab Functionality
+const noteCheckboxes = document.querySelectorAll('input[data-key]');
+const keysToChordResult = document.getElementById('keysToChordResult');
+const clearKeysBtn = document.getElementById('clearKeysBtn');
+const rootNoteSelect = document.getElementById('rootNote');
+const chordTypeSelect = document.getElementById('chordType');
+const chordToKeysResult = document.getElementById('chordToKeysResult');
+const clearChordBtn = document.getElementById('clearChordBtn');
+
+// Note names array for chord calculations
+const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+// Chord definitions
+const chordDefinitions = {
+    'Mj': [0, 4, 7],           // Major: Root, Major 3rd, Perfect 5th
+    'Mn': [0, 3, 7],           // Minor: Root, Minor 3rd, Perfect 5th
+    'Dom7': [0, 4, 7, 10],     // Dominant 7th: Root, Major 3rd, Perfect 5th, Minor 7th
+    'Mj7': [0, 4, 7, 11],      // Major 7th: Root, Major 3rd, Perfect 5th, Major 7th
+    'Mn7': [0, 3, 7, 10],      // Minor 7th: Root, Minor 3rd, Perfect 5th, Minor 7th
+    'Mj6': [0, 4, 7, 9],       // Major 6th: Root, Major 3rd, Perfect 5th, Major 6th
+    'Mn6': [0, 3, 7, 9],       // Minor 6th: Root, Minor 3rd, Perfect 5th, Major 6th
+    'Aug': [0, 4, 8],          // Augmented: Root, Major 3rd, Augmented 5th
+    'Dim': [0, 3, 6],          // Diminished: Root, Minor 3rd, Diminished 5th
+    'Dim7': [0, 3, 6, 9],       // Diminished 7th: Root, Minor 3rd, Diminished 5th, Diminished 7th
+    'Aug': [0, 4, 8],          // Augmented: Root, Major 3rd, Augmented 5th
+    'Dim': [0, 3, 6],          // Diminished: Root, Minor 3rd, Diminished 5th
+    'Dim7': [0, 3, 6, 9]       // Diminished 7th: Root, Minor 3rd, Diminished 5th, Diminished 7th
+};
+
+// State to prevent infinite loops during sync
+let isSyncing = false;
+
+// Keys to Chord functionality
+noteCheckboxes.forEach(checkbox => {
+    checkbox.addEventListener('change', () => {
+        initAudioContext(); // Ensure audio context is ready
+        updateKeysToChord();
+    });
+});
+
+clearKeysBtn.addEventListener('click', () => {
+    isSyncing = true;
+
+    // Clear note checkboxes
+    noteCheckboxes.forEach(checkbox => {
+        checkbox.checked = false;
+    });
+
+    // Clear chord selector
+    rootNoteSelect.value = '';
+    chordTypeSelect.value = '';
+
+    // Clear displays
+    keysToChordResult.textContent = 'Select notes';
+    chordToKeysResult.textContent = 'Select chord';
+
+    // Clear piano
+    clearPianoHighlights();
+
+    isSyncing = false;
+});
+
+function updateKeysToChord() {
+    const selectedKeys = Array.from(noteCheckboxes)
+        .filter(cb => cb.checked)
+        .map(cb => cb.value)
+        .sort((a, b) => noteNames.indexOf(a) - noteNames.indexOf(b));
+
+    if (selectedKeys.length === 0) {
+        keysToChordResult.textContent = 'Select notes';
+        clearPianoHighlights();
+        // Clear chord selector when no notes selected
+        if (!isSyncing) {
+            isSyncing = true;
+            rootNoteSelect.value = '';
+            chordTypeSelect.value = '';
+            chordToKeysResult.textContent = 'Select chord';
+            isSyncing = false;
+        }
+        return;
+    }
+
+    if (selectedKeys.length < 3) {
+        keysToChordResult.textContent = 'Select at least 3 notes';
+        highlightPianoKeys(selectedKeys);
+        // Play the selected notes even if less than 3
+        if (selectedKeys.length > 0 && !isSyncing) {
+            setTimeout(() => playChord(selectedKeys, 1.5), 100);
+        }
+        return;
+    }
+
+    const identifiedChord = identifyChord(selectedKeys);
+    keysToChordResult.textContent = identifiedChord || 'Unknown chord';
+    highlightPianoKeys(selectedKeys);
+
+    // Play the chord when identified or notes selected
+    if (!isSyncing) {
+        setTimeout(() => playChord(selectedKeys, 1.5), 100);
+    }
+
+    // Sync with chord selector if chord was identified
+    if (identifiedChord && !isSyncing) {
+        syncToChordSelector(identifiedChord);
+    } else if (!identifiedChord && !isSyncing) {
+        // Clear chord selector when chord is unidentified
+        isSyncing = true;
+        rootNoteSelect.value = '';
+        chordTypeSelect.value = '';
+        chordToKeysResult.textContent = 'Select chord';
+        isSyncing = false;
+    }
+}
+
+function identifyChord(keys) {
+    // Try each key as root note
+    for (let rootIndex = 0; rootIndex < keys.length; rootIndex++) {
+        const root = keys[rootIndex];
+        const rootNoteIndex = noteNames.indexOf(root);
+
+        // Calculate intervals from this root
+        const intervals = keys.map(key => {
+            const keyIndex = noteNames.indexOf(key);
+            return (keyIndex - rootNoteIndex + 12) % 12;
+        }).sort((a, b) => a - b);
+
+        // Check against known chord patterns
+        for (const [chordType, pattern] of Object.entries(chordDefinitions)) {
+            if (arraysEqual(intervals, pattern)) {
+                return `${root}${chordType}`;
+            }
+        }
+    }
+
+    return null;
+}
+
+function arraysEqual(a, b) {
+    return a.length === b.length && a.every((val, i) => val === b[i]);
+}
+
+// Chord to Keys functionality
+rootNoteSelect.addEventListener('change', () => {
+    initAudioContext(); // Ensure audio context is ready
+    updateChordToKeys();
+});
+chordTypeSelect.addEventListener('change', () => {
+    initAudioContext(); // Ensure audio context is ready
+    updateChordToKeys();
+});
+
+clearChordBtn.addEventListener('click', () => {
+    isSyncing = true;
+
+    // Clear chord selector
+    rootNoteSelect.value = '';
+    chordTypeSelect.value = '';
+
+    // Clear note checkboxes
+    noteCheckboxes.forEach(checkbox => {
+        checkbox.checked = false;
+    });
+
+    // Clear displays
+    chordToKeysResult.textContent = 'Select chord';
+    keysToChordResult.textContent = 'Select notes';
+
+    // Clear piano
+    clearPianoHighlights();
+
+    isSyncing = false;
+});
+
+function updateChordToKeys() {
+    const rootNote = rootNoteSelect.value;
+    const chordType = chordTypeSelect.value;
+
+    if (!rootNote || !chordType) {
+        chordToKeysResult.textContent = 'Select chord';
+        clearPianoHighlights();
+        // Clear note checkboxes when no chord selected
+        if (!isSyncing) {
+            isSyncing = true;
+            noteCheckboxes.forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            keysToChordResult.textContent = 'Select notes';
+            isSyncing = false;
+        }
+        return;
+    }
+
+    const chordKeys = getChordKeys(rootNote, chordType);
+    if (chordKeys) {
+        chordToKeysResult.innerHTML = chordKeys.map(key =>
+            `<span class="key-badge">${key}</span>`
+        ).join('');
+        highlightPianoKeys(chordKeys);
+
+        // Play the chord when selected
+        if (!isSyncing) {
+            setTimeout(() => playChord(chordKeys, 1.5), 100);
+        }
+
+        // Sync with note checkboxes
+        if (!isSyncing) {
+            syncToNoteCheckboxes(chordKeys, `${rootNote}${chordType}`);
+        }
+    } else {
+        chordToKeysResult.textContent = 'Invalid chord';
+        clearPianoHighlights();
+    }
+}
+
+function getChordKeys(root, chordType) {
+    const pattern = chordDefinitions[chordType];
+    if (!pattern) return null;
+
+    const rootIndex = noteNames.indexOf(root);
+    if (rootIndex === -1) return null;
+
+    // Normalize notes to be without octaves first for easier comparison
+    return pattern.map(interval => {
+        const noteIndex = (rootIndex + interval) % 12;
+        return noteNames[noteIndex];
+    });
+}
+
+// Piano highlighting functions
+function highlightPianoKeys(keys) {
+    // Clear previous highlights
+    clearPianoHighlights();
+
+    // Get keys with octaves for playback and accurate highlighting
+    const rootNote = keys[0];
+    const rootIndex = noteNames.indexOf(rootNote);
+    let currentOctave = 4;
+    let lastNoteIndex = rootIndex;
+
+    const keysWithOctaves = keys.map((key, index) => {
+        const noteIndex = noteNames.indexOf(key);
+        if (index > 0 && noteIndex < lastNoteIndex) {
+            currentOctave++;
+        }
+        lastNoteIndex = noteIndex;
+        return `${key}${currentOctave}`;
+    });
+
+    // Highlight the chord keys
+    keysWithOctaves.forEach((key, index) => {
+        let keyElement = document.querySelector(`.learn-piano [data-note="${key}"]`);
+        if (keyElement) {
+            keyElement.classList.add('highlighted');
+            if (index === 0) {
+                keyElement.classList.add('root-note');
+            }
+        }
+    });
+
+    // Update highlighted notes display
+    const highlightedNotes = document.getElementById('highlightedNotes');
+    highlightedNotes.textContent = keys.join(', ');
+}
+
+
+function clearPianoHighlights() {
+    const learnPianoKeys = document.querySelectorAll('.learn-piano .key');
+    learnPianoKeys.forEach(key => {
+        key.classList.remove('highlighted', 'root-note');
+    });
+
+    const highlightedNotes = document.getElementById('highlightedNotes');
+    highlightedNotes.textContent = 'None';
+}
+
+// Play a chord (multiple notes simultaneously)
+function playChord(noteNames, duration = 2.0) {
+    if (!noteNames || noteNames.length === 0) return;
+
+    // Get keys with octaves for playback
+    const rootNote = noteNames[0];
+    const rootIndex = noteNames.indexOf(rootNote);
+    let currentOctave = 4;
+    let lastNoteIndex = rootIndex;
+
+    const keysWithOctaves = noteNames.map((key, index) => {
+        const noteIndex = noteNames.indexOf(key);
+        if (index > 0 && noteIndex < lastNoteIndex) {
+            currentOctave++;
+        }
+        lastNoteIndex = noteIndex;
+        return `${key}${currentOctave}`;
+    });
+
+    // Helper function to add/remove visual feedback
+    const setVisualFeedback = (notes, active) => {
+        notes.forEach(noteName => {
+            let keyElement = document.querySelector(`.learn-piano [data-note="${noteName}"]`);
+            if (keyElement) {
+                if (active) keyElement.classList.add('active');
+                else keyElement.classList.remove('active');
+            }
+        });
+    };
+
+    // Helper function to play notes simultaneously
+    const playNotesSimultaneously = (notes, noteDuration) => {
+        notes.forEach(noteToPlay => playNote(noteToPlay, noteDuration));
+    };
+
+    // Helper function to play notes individually with delays
+    const playNotesIndividually = (notes, noteDuration, delayBetween) => {
+        notes.forEach((noteToPlay, index) => {
+            setTimeout(() => {
+                playNote(noteToPlay, noteDuration);
+                setVisualFeedback([noteToPlay], true);
+                setTimeout(() => setVisualFeedback([noteToPlay], false), noteDuration * 1000);
+            }, index * delayBetween);
+        });
+    };
+
+    const chordDuration = 1.0;
+    const individualNoteDuration = 0.8;
+    const delayBetweenNotes = 500;
+    const pauseBetweenSections = 300;
+
+    setVisualFeedback(keysWithOctaves, true);
+    playNotesSimultaneously(keysWithOctaves, chordDuration);
+    setTimeout(() => setVisualFeedback(keysWithOctaves, false), chordDuration * 1000);
+
+    const individualNotesStartTime = (chordDuration * 1000) + pauseBetweenSections;
+    setTimeout(() => {
+        playNotesIndividually(keysWithOctaves, individualNoteDuration, delayBetweenNotes);
+    }, individualNotesStartTime);
+
+    const finalChordStartTime = individualNotesStartTime + (keysWithOctaves.length * delayBetweenNotes) + pauseBetweenSections;
+    setTimeout(() => {
+        setVisualFeedback(keysWithOctaves, true);
+        playNotesSimultaneously(keysWithOctaves, chordDuration);
+        setTimeout(() => setVisualFeedback(keysWithOctaves, false), chordDuration * 1000);
+    }, finalChordStartTime);
+}
+
+
+// Get currently highlighted notes
+function getCurrentHighlightedNotes() {
+    const selectedKeys = Array.from(noteCheckboxes)
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+
+    if (selectedKeys.length > 0) {
+        return selectedKeys;
+    }
+
+    const rootNote = rootNoteSelect.value;
+    const chordType = chordTypeSelect.value;
+
+    if (rootNote && chordType) {
+        return getChordKeys(rootNote, chordType);
+    }
+
+    return [];
+}
+
+// Sync functions for bidirectional communication
+function syncToChordSelector(chordName) {
+    isSyncing = true;
+
+    const chordMatch = chordName.match(/^([A-G]#?)(.+)$/);
+    if (chordMatch) {
+        const [, root, type] = chordMatch;
+        rootNoteSelect.value = root;
+        chordTypeSelect.value = type;
+
+        const chordKeys = getChordKeys(root, type);
+        if (chordKeys) {
+            chordToKeysResult.innerHTML = chordKeys.map(key =>
+                `<span class="key-badge">${key}</span>`
+            ).join('');
+            setTimeout(() => playChord(chordKeys, 1.5), 100);
+        }
+    }
+    isSyncing = false;
+}
+
+function syncToNoteCheckboxes(chordKeys, chordName) {
+    isSyncing = true;
+    noteCheckboxes.forEach(checkbox => checkbox.checked = false);
+    chordKeys.forEach(key => {
+        const checkbox = document.querySelector(`input[data-key="${key}"]`);
+        if (checkbox) checkbox.checked = true;
+    });
+    keysToChordResult.textContent = chordName;
+    isSyncing = false;
+}
+
+
+// Play chord button functionality
+const playChordBtn = document.getElementById('playChordBtn');
+
+if (playChordBtn) {
+    playChordBtn.addEventListener('click', () => {
+        const highlightedNotes = getCurrentHighlightedNotes();
+        if (highlightedNotes.length > 0) {
+            playChord(highlightedNotes, 2.0);
+            const icon = playChordBtn.querySelector('i');
+            icon.className = 'fas fa-stop';
+            playChordBtn.disabled = true;
+            const totalDuration = 1000 + 300 + (highlightedNotes.length * 500) + 800 + 300 + 1000;
+            setTimeout(() => {
+                icon.className = 'fas fa-play';
+                playChordBtn.disabled = false;
+            }, totalDuration);
+        } else {
+            showStatus('No notes selected to play', 'warning');
+        }
+    });
+}
+
+// Volume controls
+const volumeSlider = document.getElementById('volumeSlider');
+const volumeValue = document.getElementById('volumeValue');
+const muteBtn = document.getElementById('muteBtn');
+let isMuted = false;
+let previousVolume = 100;
+
+if (volumeSlider) {
+    volumeSlider.addEventListener('input', (e) => {
+        const volume = parseInt(e.target.value);
+        setVolume(volume);
+        if (volumeValue) volumeValue.textContent = `${volume}%`;
+        if (volume === 0) {
+            isMuted = true;
+            updateMuteButton(false);
+        } else {
+            isMuted = false;
+            updateMuteButton(true);
+        }
+    });
+}
+
+if (muteBtn) {
+    muteBtn.addEventListener('click', () => {
+        if (isMuted) {
+            setVolume(previousVolume);
+            if (volumeSlider) volumeSlider.value = previousVolume;
+            if (volumeValue) volumeValue.textContent = `${previousVolume}%`;
+            isMuted = false;
+            updateMuteButton(true);
+        } else {
+            previousVolume = parseInt(volumeSlider?.value || 100);
+            setVolume(0);
+            if (volumeSlider) volumeSlider.value = 0;
+            if (volumeValue) volumeValue.textContent = '0%';
+            isMuted = true;
+            updateMuteButton(false);
+        }
+    });
+}
+
+function setVolume(volume) {
+    if (masterGain) {
+        masterGain.gain.value = (volume / 100) * 0.8;
+    }
+}
+
+function updateMuteButton(hasVolume) {
+    if (muteBtn) {
+        const icon = muteBtn.querySelector('i');
+        if (hasVolume) {
+            icon.className = 'fas fa-volume-up';
+            muteBtn.title = 'Mute';
+        } else {
+            icon.className = 'fas fa-volume-mute';
+            muteBtn.title = 'Unmute';
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initAudioContext();
+    const enableAudio = () => {
+        initAudioContext();
+        if (audioContext && audioContext.state === 'suspended') {
+            audioContext.resume();
+        }
+    };
+    document.addEventListener('click', enableAudio, { once: true });
+    document.addEventListener('keydown', enableAudio, { once: true });
+    document.addEventListener('touchstart', enableAudio, { once: true });
+});
+
+if (typeof navTabs !== 'undefined') {
+    navTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            if (tab.dataset.tab === 'learn' || tab.dataset.tab === 'test') {
+                initAudioContext();
+            }
+        });
+    });
+}
+showStatus('Ready', 'success');
+
+// =====================================================================
+// Test Tab Functionality - COMPLETED
+// =====================================================================
+let testState = {
+    mode: 'chord-to-keys',
+    currentQuestion: 0,
+    totalQuestions: 10,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    questions: [],
+    selectedNotes: new Set(),
+    selectedOption: null,
+    isTestActive: false,
+    startTime: null,
+    questionStartTime: null,
+    questionTimes: [],
+    correctAnswers: 0,
+};
+
+const testModeButtons = document.querySelectorAll('.test-mode-btn');
+const testModeDescription = document.getElementById('testModeDescription');
+const startTestBtn = document.getElementById('startTestBtn');
+const submitAnswerBtn = document.getElementById('submitAnswerBtn');
+const nextQuestionBtn = document.getElementById('nextQuestionBtn');
+const resetTestBtn = document.getElementById('resetTestBtn');
+const questionText = document.getElementById('questionText');
+const questionVisual = document.getElementById('questionVisual');
+const testPianoContainer = document.getElementById('testPianoContainer');
+const chordOptions = document.getElementById('chordOptions');
+const selectedNotesDisplay = document.getElementById('selectedNotes');
+const feedbackDisplay = document.getElementById('feedbackDisplay');
+const feedbackIcon = document.getElementById('feedbackIcon');
+const feedbackText = document.getElementById('feedbackText');
+const feedbackDetails = document.getElementById('feedbackDetails');
+const currentScoreEl = document.getElementById('currentScore');
+const currentStreakEl = document.getElementById('currentStreak');
+const currentQuestionEl = document.getElementById('currentQuestion');
+const totalQuestionsEl = document.getElementById('totalQuestions');
+const statTotalQuestions = document.getElementById('statTotalQuestions');
+const statCorrectAnswers = document.getElementById('statCorrectAnswers');
+const statAccuracy = document.getElementById('statAccuracy');
+const statBestStreak = document.getElementById('statBestStreak');
+const statAvgTime = document.getElementById('statAvgTime');
+const questionsCountSelect = document.getElementById('questionsCount');
+const chordTypeCheckboxes = document.querySelectorAll('.chord-type-options input[type="checkbox"]');
+const testPianoKeys = document.querySelectorAll('.test-piano .key');
+const optionButtons = document.querySelectorAll('.option-btn');
+
+testModeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+        if (testState.isTestActive) return;
+        testModeButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        testState.mode = btn.dataset.mode;
+        updateTestModeDescription();
+    });
+});
+
+function updateTestModeDescription() {
+    testModeDescription.textContent = testState.mode === 'chord-to-keys'
+        ? 'Play the correct notes for the given chord'
+        : 'Identify the chord from the given notes';
+}
+
+testPianoKeys.forEach(key => {
+    key.addEventListener('click', () => {
+        if (!testState.isTestActive || testState.mode !== 'chord-to-keys') return;
+
+        const noteKey = key.dataset.key;
+        if (testState.selectedNotes.has(noteKey)) {
+            testState.selectedNotes.delete(noteKey);
+            key.classList.remove('selected');
+        } else {
+            testState.selectedNotes.add(noteKey);
+            key.classList.add('selected');
+        }
+
+        updateSelectedNotesDisplay();
+        playNote(key.dataset.note, 0.5);
+    });
+});
+
+// Add keyboard support for test piano
+document.addEventListener('keydown', (e) => {
+    if (!testState.isTestActive || testState.mode !== 'chord-to-keys') return;
+
+    const testKeyMap = {
+        'a': 'C', 'w': 'C#', 's': 'D', 'e': 'D#', 'd': 'E',
+        'f': 'F', 't': 'F#', 'g': 'G', 'y': 'G#', 'h': 'A',
+        'u': 'A#', 'j': 'B'
+    };
+
+    const noteKey = testKeyMap[e.key.toLowerCase()];
+    if (noteKey && !e.repeat) {
+        const keyElement = document.querySelector(`.test-piano [data-key="${noteKey}"]`);
+        if (keyElement) {
+            keyElement.click(); // Trigger the click event
+        }
+    }
+
+    // Submit answer with Enter key
+    if (e.key === 'Enter' && submitAnswerBtn.style.display !== 'none') {
+        submitAnswer();
+    }
+
+    // Next question with Space key
+    if (e.key === ' ' && nextQuestionBtn.style.display !== 'none') {
+        e.preventDefault();
+        nextQuestion();
+    }
+});
+
+optionButtons.forEach((btn, index) => {
+    btn.addEventListener('click', () => {
+        if (!testState.isTestActive || testState.mode !== 'keys-to-chord') return;
+
+        optionButtons.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        testState.selectedOption = index;
+    });
+});
+
+function updateSelectedNotesDisplay() {
+    const notes = Array.from(testState.selectedNotes).sort((a, b) => noteNames.indexOf(a) - noteNames.indexOf(b));
+    selectedNotesDisplay.textContent = notes.length > 0 ? notes.join(', ') : 'None';
+}
+
+startTestBtn.addEventListener('click', startTest);
+submitAnswerBtn.addEventListener('click', submitAnswer);
+nextQuestionBtn.addEventListener('click', nextQuestion);
+resetTestBtn.addEventListener('click', resetTest);
+
+function startTest() {
+    // Validate that at least one chord type is selected
+    const enabledTypes = getEnabledChordTypes();
+    if (enabledTypes.length === 0) {
+        showStatus('Please select at least one chord type in the difficulty settings', 'error');
+        return;
+    }
+
+    testState.isTestActive = true;
+    testState.currentQuestion = 0;
+    testState.score = 0;
+    testState.streak = 0;
+    testState.correctAnswers = 0;
+    testState.questionTimes = [];
+    testState.totalQuestions = parseInt(questionsCountSelect.value);
+    testState.startTime = Date.now();
+
+    generateQuestions();
+    showQuestion();
+    updateTestUI();
+
+    startTestBtn.style.display = 'none';
+    submitAnswerBtn.style.display = 'inline-flex';
+    resetTestBtn.style.display = 'inline-flex';
+
+    showStatus(`Test started! ${testState.totalQuestions} questions in ${testState.mode} mode`, 'success');
+}
+
+function generateQuestions() {
+    testState.questions = [];
+    const enabledChordTypes = getEnabledChordTypes();
+
+    for (let i = 0; i < testState.totalQuestions; i++) {
+        const rootNote = noteNames[Math.floor(Math.random() * noteNames.length)];
+        const chordType = enabledChordTypes[Math.floor(Math.random() * enabledChordTypes.length)];
+        const chordName = rootNote + chordType;
+        const chordNotes = getChordKeys(rootNote, chordType);
+
+        if (testState.mode === 'keys-to-chord') {
+            const wrongOptions = generateWrongOptions(chordName, enabledChordTypes, noteNames);
+            const allOptions = [chordName, ...wrongOptions].sort(() => Math.random() - 0.5);
+            const correctIndex = allOptions.indexOf(chordName);
+
+            testState.questions.push({
+                type: 'keys-to-chord',
+                notes: chordNotes,
+                correctChord: chordName,
+                options: allOptions,
+                correctIndex: correctIndex
+            });
+        } else {
+            testState.questions.push({
+                type: 'chord-to-keys',
+                chord: chordName,
+                correctNotes: chordNotes
+            });
+        }
+    }
+}
+
+function getEnabledChordTypes() {
+    const enabled = [];
+    chordTypeCheckboxes.forEach(checkbox => {
+        if (checkbox.checked) {
+            if (checkbox.value === 'basic') enabled.push('Mj', 'Mn');
+            else if (checkbox.value === 'seventh') enabled.push('Dom7', 'Mj7', 'Mn7');
+            else if (checkbox.value === 'extended') enabled.push('Mj6', 'Mn6', 'Aug', 'Dim', 'Dim7');
+        }
+    });
+    return enabled.length > 0 ? enabled : ['Mj', 'Mn'];
+}
+
+function generateWrongOptions(correctChord, chordTypes, notes) {
+    const wrongOptions = new Set();
+    const correctRoot = correctChord.match(/^([A-G]#?)/)[1];
+
+    while (wrongOptions.size < 3) {
+        let wrongChord;
+        if (Math.random() < 0.5) {
+            const wrongType = chordTypes[Math.floor(Math.random() * chordTypes.length)];
+            wrongChord = correctRoot + wrongType;
+        } else {
+            const wrongRoot = notes[Math.floor(Math.random() * notes.length)];
+            const wrongType = chordTypes[Math.floor(Math.random() * chordTypes.length)];
+            wrongChord = wrongRoot + wrongType;
+        }
+        if (wrongChord !== correctChord) {
+            wrongOptions.add(wrongChord);
+        }
+    }
+    return Array.from(wrongOptions);
+}
+
+function showQuestion() {
+    testState.questionStartTime = Date.now();
+    testState.selectedNotes.clear();
+    testState.selectedOption = null;
+
+    const question = testState.questions[testState.currentQuestion];
+
+    testPianoKeys.forEach(key => key.classList.remove('selected', 'correct', 'incorrect'));
+    optionButtons.forEach(btn => btn.classList.remove('selected', 'correct', 'incorrect'));
+
+    if (question.type === 'chord-to-keys') {
+        questionText.textContent = question.chord;
+        questionVisual.innerHTML = '';
+        testPianoContainer.style.display = 'block';
+        chordOptions.style.display = 'none';
+        updateSelectedNotesDisplay();
+    } else {
+        questionText.textContent = 'What chord is this?';
+        questionVisual.innerHTML = question.notes.map(note => `<div class="visual-note">${note}</div>`).join('');
+        testPianoContainer.style.display = 'none';
+        chordOptions.style.display = 'block';
+
+        optionButtons.forEach((btn, index) => {
+            btn.textContent = question.options[index] || '';
+        });
+    }
+
+    hideFeedback();
+    submitAnswerBtn.style.display = 'inline-flex';
+    nextQuestionBtn.style.display = 'none';
+}
+
+function submitAnswer() {
+    const question = testState.questions[testState.currentQuestion];
+
+    // Validate that an answer has been provided
+    if (question.type === 'chord-to-keys' && testState.selectedNotes.size === 0) {
+        showStatus('Please select at least one note before submitting', 'error');
+        return;
+    }
+
+    if (question.type === 'keys-to-chord' && testState.selectedOption === null) {
+        showStatus('Please select an answer before submitting', 'error');
+        return;
+    }
+
+    testState.questionTimes.push(Date.now() - testState.questionStartTime);
+
+    let isCorrect;
+    let correctDetail = '';
+
+    if (question.type === 'chord-to-keys') {
+        const selected = Array.from(testState.selectedNotes).sort();
+        const correct = question.correctNotes.sort();
+        isCorrect = JSON.stringify(selected) === JSON.stringify(correct);
+        correctDetail = `The correct notes were ${correct.join(', ')}.`;
+
+        testPianoKeys.forEach(key => {
+            const noteKey = key.dataset.key;
+            if (correct.includes(noteKey)) key.classList.add('correct');
+            else if (selected.includes(noteKey)) key.classList.add('incorrect');
+        });
+    } else {
+        isCorrect = testState.selectedOption === question.correctIndex;
+        correctDetail = `The correct chord was ${question.correctChord}.`;
+
+        optionButtons.forEach((btn, index) => {
+            if (index === question.correctIndex) btn.classList.add('correct');
+            else if (index === testState.selectedOption) btn.classList.add('incorrect');
+        });
+    }
+
+    if (isCorrect) {
+        testState.score += 10;
+        testState.streak++;
+        testState.correctAnswers++;
+        if (testState.streak > testState.bestStreak) testState.bestStreak = testState.streak;
+        showFeedback(true);
+
+        // Play the correct chord as audio feedback
+        if (question.type === 'chord-to-keys') {
+            setTimeout(() => {
+                const chordNotes = question.correctNotes.map(note => `${note}4`);
+                chordNotes.forEach((note, index) => {
+                    setTimeout(() => playNote(note, 0.8), index * 150);
+                });
+            }, 500);
+        }
+    } else {
+        testState.streak = 0;
+        showFeedback(false, correctDetail);
+    }
+
+    submitAnswerBtn.style.display = 'none';
+    nextQuestionBtn.style.display = 'inline-flex';
+    updateTestUI();
+}
+
+function nextQuestion() {
+    testState.currentQuestion++;
+    if (testState.currentQuestion >= testState.totalQuestions) {
+        endTest();
+    } else {
+        showQuestion();
+        updateTestUI();
+
+        // Show progress feedback
+        const progress = ((testState.currentQuestion + 1) / testState.totalQuestions * 100).toFixed(0);
+        showStatus(`Question ${testState.currentQuestion + 1} of ${testState.totalQuestions} (${progress}%)`, 'info');
+    }
+}
+
+function resetTest() {
+    testState.isTestActive = false;
+    testState.currentQuestion = 0;
+    testState.score = 0;
+    testState.streak = 0;
+
+    questionText.textContent = 'Click "Start Test" to begin';
+    questionVisual.innerHTML = '';
+    testPianoContainer.style.display = 'block';
+    chordOptions.style.display = 'none';
+
+    hideFeedback();
+
+    startTestBtn.style.display = 'inline-flex';
+    submitAnswerBtn.style.display = 'none';
+    nextQuestionBtn.style.display = 'none';
+    resetTestBtn.style.display = 'none';
+
+    testPianoKeys.forEach(key => key.classList.remove('selected', 'correct', 'incorrect'));
+    optionButtons.forEach(btn => btn.classList.remove('selected', 'correct', 'incorrect'));
+
+    updateTestUI();
+}
+
+function endTest() {
+    testState.isTestActive = false;
+    const totalTime = Date.now() - testState.startTime;
+    const avgTime = testState.questionTimes.length > 0 ?
+        testState.questionTimes.reduce((a, b) => a + b, 0) / testState.questionTimes.length : 0;
+    const accuracy = testState.correctAnswers / testState.totalQuestions * 100;
+
+    // Check for personal best
+    const currentBest = localStorage.getItem('harmonyTestBest');
+    const isNewBest = !currentBest || testState.score > parseInt(currentBest);
+    if (isNewBest) {
+        localStorage.setItem('harmonyTestBest', testState.score.toString());
+    }
+
+    questionText.textContent = 'Test Complete!';
+    questionVisual.innerHTML = `
+        <div class="test-results">
+            <div class="result-item">
+                <span class="result-label">Final Score:</span>
+                <span class="result-value">${testState.score} points ${isNewBest ? '🏆' : ''}</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Accuracy:</span>
+                <span class="result-value">${accuracy.toFixed(0)}%</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Best Streak:</span>
+                <span class="result-value">${testState.bestStreak}</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Average Time:</span>
+                <span class="result-value">${(avgTime / 1000).toFixed(1)}s</span>
+            </div>
+            ${isNewBest ? '<div class="result-item"><span class="result-label">🎉 New Personal Best!</span></div>' : ''}
+        </div>
+    `;
+
+    testPianoContainer.style.display = 'none';
+    chordOptions.style.display = 'none';
+
+    hideFeedback();
+    nextQuestionBtn.style.display = 'none';
+    submitAnswerBtn.style.display = 'none';
+    startTestBtn.style.display = 'inline-flex';
+    startTestBtn.innerHTML = '<i class="fas fa-redo"></i> Try Again';
+    resetTestBtn.style.display = 'none';
+
+    updateTestUI(); // Final stat update
+
+    // Show completion message
+    const completionMessage = isNewBest ? 'New personal best! 🏆' :
+        accuracy >= 80 ? 'Excellent work!' :
+            accuracy >= 60 ? 'Good job!' :
+                'Keep practicing!';
+    showStatus(`Test completed! ${completionMessage}`, 'success');
+}
+
+function updateTestUI() {
+    currentScoreEl.textContent = testState.score;
+    currentStreakEl.textContent = testState.streak;
+    currentQuestionEl.textContent = testState.isTestActive ? testState.currentQuestion + 1 : 1;
+    totalQuestionsEl.textContent = testState.totalQuestions;
+
+    // Update progress bar
+    const progressBar = document.getElementById('testProgressBar');
+    if (progressBar && testState.isTestActive) {
+        const progress = ((testState.currentQuestion + 1) / testState.totalQuestions) * 100;
+        progressBar.style.width = `${progress}%`;
+    } else if (progressBar) {
+        progressBar.style.width = '0%';
+    }
+
+    // Update stats card
+    statTotalQuestions.textContent = testState.totalQuestions;
+    statCorrectAnswers.textContent = testState.correctAnswers;
+    const accuracy = testState.currentQuestion > 0 ? ((testState.correctAnswers / (testState.currentQuestion + (testState.isTestActive ? 0 : 1))) * 100).toFixed(0) : 0;
+    statAccuracy.textContent = `${accuracy}%`;
+    statBestStreak.textContent = testState.bestStreak;
+
+    if (testState.questionTimes.length > 0) {
+        const avgTime = testState.questionTimes.reduce((a, b) => a + b, 0) / testState.questionTimes.length;
+        statAvgTime.textContent = `${(avgTime / 1000).toFixed(1)}s`;
+    } else {
+        statAvgTime.textContent = '0s';
+    }
+
+    // Display personal best if available
+    const personalBest = localStorage.getItem('harmonyTestBest');
+    if (personalBest) {
+        const bestScoreElement = document.getElementById('personalBest');
+        if (bestScoreElement) {
+            bestScoreElement.textContent = personalBest;
+        }
+    }
+}
+
+
+function showFeedback(isCorrect, details = '') {
+    feedbackDisplay.className = 'feedback-display'; // Reset classes
+    if (isCorrect) {
+        feedbackDisplay.classList.add('correct');
+        feedbackIcon.innerHTML = '<i class="fas fa-check-circle"></i>';
+        feedbackText.textContent = 'Correct!';
+        feedbackDetails.textContent = `+10 points! Your streak is now ${testState.streak}.`;
+    } else {
+        feedbackDisplay.classList.add('incorrect');
+        feedbackIcon.innerHTML = '<i class="fas fa-times-circle"></i>';
+        feedbackText.textContent = 'Incorrect!';
+        feedbackDetails.textContent = details;
+    }
+    feedbackDisplay.style.display = 'block';
+}
+
+function hideFeedback() {
+    feedbackDisplay.style.display = 'none';
+}
+
+// Initial UI setup for test tab
+updateTestModeDescription();
+resetTest();
+
+// Initialize personal best display
+document.addEventListener('DOMContentLoaded', () => {
+    const personalBest = localStorage.getItem('harmonyTestBest');
+    const bestScoreElement = document.getElementById('personalBest');
+    if (bestScoreElement && personalBest) {
+        bestScoreElement.textContent = personalBest;
+    }
+
+    // Clear best score functionality
+    const clearBestBtn = document.getElementById('clearBestBtn');
+    if (clearBestBtn) {
+        clearBestBtn.addEventListener('click', () => {
+            if (confirm('Are you sure you want to clear your personal best score?')) {
+                localStorage.removeItem('harmonyTestBest');
+                const bestScoreElement = document.getElementById('personalBest');
+                if (bestScoreElement) {
+                    bestScoreElement.textContent = '0';
+                }
+                showStatus('Personal best score cleared', 'success');
+            }
+        });
+    }
+});

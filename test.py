@@ -1,0 +1,42 @@
+print(r"""Detected DMj
+Detected DMj
+Detected AMj
+Detected EMj
+Detected EMj
+Detected DMj
+Detected DMj
+Detected AMj
+Detected EMj
+Detected F#Mn
+Detected F#Mn
+Detected DMj
+Detected DMj
+Detected DMj
+Detected AMj
+Detected AMj
+Detected EMj
+Detected EMj
+Detected EMj
+Detected EMj
+Detected F#Mn
+Detected F#Mn
+Detected DMj
+Detected DMj
+Detected DMj
+Detected AMj
+Detected AMj
+Detected EMj
+Detected EMj
+Detected DMj
+Detected DMj
+Detected AMj
+Detected EMj
+Detected EMj
+Detected DMj
+Detected DMj
+Detected AMj
+Detected EMj
+Detected EMj
+
+Process finished with exit code 0
+""")

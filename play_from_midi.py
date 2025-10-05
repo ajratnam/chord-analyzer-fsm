@@ -8,6 +8,7 @@ def print_notes(midi_data):
     for instrument in midi_data.instruments:
         for note in instrument.notes:
             key = pretty_midi.note_number_to_name(note.pitch)
+            print(key)
             lapsed = note.start
             if lapsed - ptime > 0:
                 time.sleep(lapsed - ptime)
@@ -16,5 +17,5 @@ def print_notes(midi_data):
 
 
 if __name__ == '__main__':
-    midi_data = pretty_midi.PrettyMIDI('Tum Hi Ho.mid')
+    midi_data = pretty_midi.PrettyMIDI('swr.mid')
     print_notes(midi_data)

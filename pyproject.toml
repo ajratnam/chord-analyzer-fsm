@@ -11,6 +11,8 @@ pygame = "^2.5.2"
 pretty-midi = "^0.2.10"
 automathon = "^0.0.15"
 visual-automata = "^1.1.1"
+flask = "^3.0.0"
+flask-socketio = "^5.3.6"
 
 
 [build-system]
