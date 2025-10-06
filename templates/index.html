@@ -114,8 +114,21 @@
                         <i class="fas fa-keyboard"></i>
                         <div>
                             <h3>Virtual Piano</h3>
-                            <p>Play notes using your mouse or keyboard</p>
+                            <p>Play notes using your mouse, keyboard, or MIDI device</p>
                         </div>
+                    </div>
+
+                    <div class="midi-status" id="midiStatus">
+                        <div class="midi-info">
+                            <span class="midi-indicator" id="midiIndicator">
+                                <i class="fas fa-circle"></i>
+                            </span>
+                            <span id="midiStatusText">Checking MIDI devices...</span>
+                        </div>
+                        <button id="midiConnectBtn" class="btn btn-small" style="display: none;">
+                            <i class="fas fa-plug"></i>
+                            Connect MIDI
+                        </button>
                     </div>
 
                     <div class="piano-container">

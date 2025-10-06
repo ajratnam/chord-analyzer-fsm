@@ -31,6 +31,11 @@ let chordHistory = [];
 let allChords = [];
 let duration = 0;
 
+// MIDI variables
+let midiAccess = null;
+let midiInputs = [];
+let connectedDevices = new Set();
+
 // Audio context and SoundFont synthesis
 let audioContext = null;
 let masterGain = null;
@@ -55,6 +60,158 @@ function initAudioContext() {
         loadPiano();
     }
     return audioContext.state === 'running';
+}
+
+// MIDI Functions
+async function initMIDI() {
+    const midiStatusText = document.getElementById('midiStatusText');
+    const midiIndicator = document.getElementById('midiIndicator');
+    const midiConnectBtn = document.getElementById('midiConnectBtn');
+
+    try {
+        if (!navigator.requestMIDIAccess) {
+            throw new Error('Web MIDI API not supported');
+        }
+
+        midiAccess = await navigator.requestMIDIAccess();
+        
+        // Set up MIDI input listeners
+        midiAccess.inputs.forEach(input => {
+            setupMIDIInput(input);
+        });
+
+        // Listen for device connection changes
+        midiAccess.onstatechange = handleMIDIStateChange;
+
+        updateMIDIStatus();
+        
+    } catch (error) {
+        console.warn('MIDI initialization failed:', error);
+        midiStatusText.textContent = 'MIDI not available';
+        midiIndicator.innerHTML = '<i class="fas fa-times"></i>';
+        midiIndicator.style.color = 'var(--error)';
+        
+        if (error.name === 'SecurityError') {
+            midiConnectBtn.style.display = 'inline-flex';
+            midiConnectBtn.onclick = () => initMIDI();
+        }
+    }
+}
+
+function setupMIDIInput(input) {
+    console.log(`Setting up MIDI input: ${input.name}`);
+    
+    input.onmidimessage = (event) => {
+        const [command, note, velocity] = event.data;
+        
+        // Note On (144-159) and Note Off (128-143)
+        const isNoteOn = (command >= 144 && command <= 159) && velocity > 0;
+        const isNoteOff = (command >= 128 && command <= 143) || 
+                         ((command >= 144 && command <= 159) && velocity === 0);
+        
+        if (isNoteOn || isNoteOff) {
+            const noteName = midiNoteToName(note);
+            
+            if (isNoteOn) {
+                handleMIDINoteOn(noteName, velocity);
+            } else {
+                handleMIDINoteOff(noteName);
+            }
+        }
+    };
+}
+
+function midiNoteToName(midiNote) {
+    const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const octave = Math.floor(midiNote / 12) - 1;
+    const noteName = noteNames[midiNote % 12];
+    return `${noteName}${octave}`;
+}
+
+function handleMIDINoteOn(noteName, velocity) {
+    console.log(`MIDI Note On: ${noteName} (velocity: ${velocity})`);
+    
+    // Find corresponding piano key and activate it
+    let keyElement = document.querySelector(`[data-note="${noteName}"]`);
+    
+    // If exact octave not found, try to map to visible piano range (4-5)
+    if (!keyElement) {
+        const noteWithoutOctave = noteName.replace(/\d+$/, '');
+        keyElement = document.querySelector(`[data-note="${noteWithoutOctave}4"]`) ||
+                    document.querySelector(`[data-note="${noteWithoutOctave}5"]`);
+    }
+    
+    if (keyElement) {
+        keyElement.classList.add('active');
+    }
+    
+    // Play the note audio
+    playNote(noteName, 1.0);
+    
+    // Send to chord detection
+    socket.emit('press_key', { key: noteName });
+    
+    // Update last played note display
+    lastNote.textContent = noteName;
+}
+
+function handleMIDINoteOff(noteName) {
+    console.log(`MIDI Note Off: ${noteName}`);
+    
+    // Find corresponding piano key and deactivate it
+    let keyElement = document.querySelector(`[data-note="${noteName}"]`);
+    
+    // If exact octave not found, try to map to visible piano range (4-5)
+    if (!keyElement) {
+        const noteWithoutOctave = noteName.replace(/\d+$/, '');
+        keyElement = document.querySelector(`[data-note="${noteWithoutOctave}4"]`) ||
+                    document.querySelector(`[data-note="${noteWithoutOctave}5"]`);
+    }
+    
+    if (keyElement) {
+        keyElement.classList.remove('active');
+    }
+    
+    // Stop the note audio
+    stopNote(noteName);
+}
+
+function handleMIDIStateChange(event) {
+    console.log(`MIDI device ${event.port.state}: ${event.port.name}`);
+    
+    if (event.port.type === 'input') {
+        if (event.port.state === 'connected') {
+            setupMIDIInput(event.port);
+            connectedDevices.add(event.port.name);
+        } else if (event.port.state === 'disconnected') {
+            connectedDevices.delete(event.port.name);
+        }
+        
+        updateMIDIStatus();
+    }
+}
+
+function updateMIDIStatus() {
+    const midiStatusText = document.getElementById('midiStatusText');
+    const midiIndicator = document.getElementById('midiIndicator');
+    
+    if (!midiAccess) return;
+    
+    const inputs = Array.from(midiAccess.inputs.values());
+    const connectedInputs = inputs.filter(input => input.state === 'connected');
+    
+    if (connectedInputs.length > 0) {
+        midiStatusText.textContent = `MIDI: ${connectedInputs[0].name}`;
+        if (connectedInputs.length > 1) {
+            midiStatusText.textContent += ` (+${connectedInputs.length - 1} more)`;
+        }
+        midiIndicator.innerHTML = '<i class="fas fa-circle"></i>';
+        midiIndicator.style.color = 'var(--success)';
+    } else {
+        midiStatusText.textContent = 'No MIDI devices connected';
+        midiIndicator.innerHTML = '<i class="fas fa-circle"></i>';
+        midiIndicator.style.color = 'var(--text-secondary)';
+    }
 }
 
 // Load the piano soundfont using Soundfont.js
@@ -875,6 +1032,12 @@ setInterval(() => {
     socket.emit('get_chords');
 }, 2000);
 
+// Initialize MIDI when page loads
+document.addEventListener('DOMContentLoaded', () => {
+    // Initialize MIDI after a short delay to ensure DOM is ready
+    setTimeout(initMIDI, 500);
+});
+
 // Tab System
 const navTabs = document.querySelectorAll('.nav-tab');
 const tabContents = document.querySelectorAll('.tab-content');
@@ -1635,7 +1798,7 @@ function showQuestion() {
     if (question.type === 'chord-to-keys') {
         questionText.textContent = question.chord;
         questionVisual.innerHTML = '';
-        testPianoContainer.style.display = 'block';
+        testPianoContainer.style.display = '';
         chordOptions.style.display = 'none';
         updateSelectedNotesDisplay();
     } else {
@@ -1742,7 +1905,7 @@ function resetTest() {
 
     questionText.textContent = 'Click "Start Test" to begin';
     questionVisual.innerHTML = '';
-    testPianoContainer.style.display = 'block';
+    testPianoContainer.style.display = '';
     chordOptions.style.display = 'none';
 
     hideFeedback();
