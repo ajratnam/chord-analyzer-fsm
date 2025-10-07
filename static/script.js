@@ -74,7 +74,7 @@ async function initMIDI() {
         }
 
         midiAccess = await navigator.requestMIDIAccess();
-        
+
         // Set up MIDI input listeners
         midiAccess.inputs.forEach(input => {
             setupMIDIInput(input);
@@ -84,13 +84,13 @@ async function initMIDI() {
         midiAccess.onstatechange = handleMIDIStateChange;
 
         updateMIDIStatus();
-        
+
     } catch (error) {
         console.warn('MIDI initialization failed:', error);
         midiStatusText.textContent = 'MIDI not available';
         midiIndicator.innerHTML = '<i class="fas fa-times"></i>';
         midiIndicator.style.color = 'var(--error)';
-        
+
         if (error.name === 'SecurityError') {
             midiConnectBtn.style.display = 'inline-flex';
             midiConnectBtn.onclick = () => initMIDI();
@@ -100,18 +100,18 @@ async function initMIDI() {
 
 function setupMIDIInput(input) {
     console.log(`Setting up MIDI input: ${input.name}`);
-    
+
     input.onmidimessage = (event) => {
         const [command, note, velocity] = event.data;
-        
+
         // Note On (144-159) and Note Off (128-143)
         const isNoteOn = (command >= 144 && command <= 159) && velocity > 0;
-        const isNoteOff = (command >= 128 && command <= 143) || 
-                         ((command >= 144 && command <= 159) && velocity === 0);
-        
+        const isNoteOff = (command >= 128 && command <= 143) ||
+            ((command >= 144 && command <= 159) && velocity === 0);
+
         if (isNoteOn || isNoteOff) {
             const noteName = midiNoteToName(note);
-            
+
             if (isNoteOn) {
                 handleMIDINoteOn(noteName, velocity);
             } else {
@@ -130,55 +130,73 @@ function midiNoteToName(midiNote) {
 
 function handleMIDINoteOn(noteName, velocity) {
     console.log(`MIDI Note On: ${noteName} (velocity: ${velocity})`);
-    
+
+    // Track pressed keys
+    currentlyPressedKeys.add(noteName);
+
+    // Cancel any ongoing chord animation when new keys are pressed
+    cancelCurrentChordAnimation();
+
     // Find corresponding piano key and activate it
     let keyElement = document.querySelector(`[data-note="${noteName}"]`);
-    
+
     // If exact octave not found, try to map to visible piano range (4-5)
     if (!keyElement) {
         const noteWithoutOctave = noteName.replace(/\d+$/, '');
         keyElement = document.querySelector(`[data-note="${noteWithoutOctave}4"]`) ||
-                    document.querySelector(`[data-note="${noteWithoutOctave}5"]`);
+            document.querySelector(`[data-note="${noteWithoutOctave}5"]`);
     }
-    
+
     if (keyElement) {
         keyElement.classList.add('active');
     }
-    
+
     // Play the note audio
     playNote(noteName, 1.0);
-    
+
     // Send to chord detection
     socket.emit('press_key', { key: noteName });
-    
+
     // Update last played note display
     lastNote.textContent = noteName;
 }
 
 function handleMIDINoteOff(noteName) {
     console.log(`MIDI Note Off: ${noteName}`);
-    
+
+    // Remove from pressed keys
+    currentlyPressedKeys.delete(noteName);
+
+    // If no keys are pressed, reset chord detection state
+    if (currentlyPressedKeys.size === 0) {
+        lastChordDetected = null;
+        if (chordDetectionTimeout) {
+            clearTimeout(chordDetectionTimeout);
+            chordDetectionTimeout = null;
+        }
+    }
+
     // Find corresponding piano key and deactivate it
     let keyElement = document.querySelector(`[data-note="${noteName}"]`);
-    
+
     // If exact octave not found, try to map to visible piano range (4-5)
     if (!keyElement) {
         const noteWithoutOctave = noteName.replace(/\d+$/, '');
         keyElement = document.querySelector(`[data-note="${noteWithoutOctave}4"]`) ||
-                    document.querySelector(`[data-note="${noteWithoutOctave}5"]`);
+            document.querySelector(`[data-note="${noteWithoutOctave}5"]`);
     }
-    
+
     if (keyElement) {
         keyElement.classList.remove('active');
     }
-    
+
     // Stop the note audio
     stopNote(noteName);
 }
 
 function handleMIDIStateChange(event) {
     console.log(`MIDI device ${event.port.state}: ${event.port.name}`);
-    
+
     if (event.port.type === 'input') {
         if (event.port.state === 'connected') {
             setupMIDIInput(event.port);
@@ -186,7 +204,7 @@ function handleMIDIStateChange(event) {
         } else if (event.port.state === 'disconnected') {
             connectedDevices.delete(event.port.name);
         }
-        
+
         updateMIDIStatus();
     }
 }
@@ -194,12 +212,12 @@ function handleMIDIStateChange(event) {
 function updateMIDIStatus() {
     const midiStatusText = document.getElementById('midiStatusText');
     const midiIndicator = document.getElementById('midiIndicator');
-    
+
     if (!midiAccess) return;
-    
+
     const inputs = Array.from(midiAccess.inputs.values());
     const connectedInputs = inputs.filter(input => input.state === 'connected');
-    
+
     if (connectedInputs.length > 0) {
         midiStatusText.textContent = `MIDI: ${connectedInputs[0].name}`;
         if (connectedInputs.length > 1) {
@@ -822,6 +840,8 @@ socket.on('chord_update', (data) => {
     }
 });
 
+
+
 socket.on('progress_update', (data) => {
     updateProgress(data.position, data.duration, data.percentage);
 });
@@ -840,6 +860,8 @@ socket.on('playback_finished', () => {
 socket.on('error', (data) => {
     showStatus(data.message, 'error');
 });
+
+
 
 // Chord display functions
 function updateChordDisplay(chords) {
@@ -875,6 +897,10 @@ function parseChordToNotes(chordName) {
     }
     return null;
 }
+
+
+
+
 
 function updateChordHistory(chords) {
     // Check if chord list has changed
@@ -1097,6 +1123,9 @@ noteCheckboxes.forEach(checkbox => {
 });
 
 clearKeysBtn.addEventListener('click', () => {
+    // Cancel any ongoing animation
+    cancelLearnTabAnimation();
+
     isSyncing = true;
 
     // Clear note checkboxes
@@ -1119,6 +1148,9 @@ clearKeysBtn.addEventListener('click', () => {
 });
 
 function updateKeysToChord() {
+    // Cancel any ongoing animation when selection changes
+    cancelLearnTabAnimation();
+
     const selectedKeys = Array.from(noteCheckboxes)
         .filter(cb => cb.checked)
         .map(cb => cb.value)
@@ -1141,7 +1173,7 @@ function updateKeysToChord() {
     if (selectedKeys.length < 3) {
         keysToChordResult.textContent = 'Select at least 3 notes';
         highlightPianoKeys(selectedKeys);
-        // Play the selected notes even if less than 3
+        // Play the selected notes even if less than 3 (no animation)
         if (selectedKeys.length > 0 && !isSyncing) {
             setTimeout(() => playChord(selectedKeys, 1.5), 100);
         }
@@ -1208,6 +1240,9 @@ chordTypeSelect.addEventListener('change', () => {
 });
 
 clearChordBtn.addEventListener('click', () => {
+    // Cancel any ongoing animation
+    cancelLearnTabAnimation();
+
     isSyncing = true;
 
     // Clear chord selector
@@ -1230,6 +1265,9 @@ clearChordBtn.addEventListener('click', () => {
 });
 
 function updateChordToKeys() {
+    // Cancel any ongoing animation when selection changes
+    cancelLearnTabAnimation();
+
     const rootNote = rootNoteSelect.value;
     const chordType = chordTypeSelect.value;
 
@@ -1255,9 +1293,9 @@ function updateChordToKeys() {
         ).join('');
         highlightPianoKeys(chordKeys);
 
-        // Play the chord when selected
+        // Play the chord when selected (force animation since it's a proper chord)
         if (!isSyncing) {
-            setTimeout(() => playChord(chordKeys, 1.5), 100);
+            setTimeout(() => playChord(chordKeys, 1.5, true), 100);
         }
 
         // Sync with note checkboxes
@@ -1331,9 +1369,15 @@ function clearPianoHighlights() {
     highlightedNotes.textContent = 'None';
 }
 
-// Play a chord (multiple notes simultaneously)
-function playChord(noteNames, duration = 2.0) {
+// Animation state for Learn tab
+let learnTabAnimation = null;
+
+// Play a chord (multiple notes simultaneously or with animation for proper chords)
+function playChord(noteNames, duration = 2.0, forceAnimation = false) {
     if (!noteNames || noteNames.length === 0) return;
+
+    // Cancel any ongoing animation
+    cancelLearnTabAnimation();
 
     // Get keys with octaves for playback
     const rootNote = noteNames[0];
@@ -1350,6 +1394,114 @@ function playChord(noteNames, duration = 2.0) {
         return `${key}${currentOctave}`;
     });
 
+    // Check if this is a proper chord or just selected notes
+    const isProperChord = forceAnimation || isValidChordFromNotes(noteNames);
+
+    console.log(`Playing chord: [${noteNames.join(', ')}], isProperChord: ${isProperChord}`);
+
+    if (isProperChord && noteNames.length >= 3) {
+        // Play full animation: individual notes → full chord
+        playChordWithAnimation(keysWithOctaves);
+    } else {
+        // Just play notes together
+        playNotesSimultaneously(keysWithOctaves);
+    }
+}
+
+// Check if the selected notes form a valid chord
+function isValidChordFromNotes(noteNames) {
+    if (noteNames.length < 3) return false;
+
+    // Try to identify if these notes form a known chord
+    const identifiedChord = identifyChord(noteNames);
+    return identifiedChord !== null;
+}
+
+// Cancel any ongoing Learn tab animation
+function cancelLearnTabAnimation() {
+    if (learnTabAnimation) {
+        learnTabAnimation.timeouts.forEach(timeout => {
+            if (timeout) clearTimeout(timeout);
+        });
+
+        // Remove visual effects
+        document.querySelectorAll('.learn-piano .key.chord-animation').forEach(key => {
+            key.classList.remove('chord-animation');
+        });
+
+        learnTabAnimation = null;
+        console.log('Cancelled Learn tab chord animation');
+    }
+}
+
+// Play chord with full animation (individual notes then full chord)
+function playChordWithAnimation(keysWithOctaves) {
+    const timeouts = [];
+    learnTabAnimation = { timeouts };
+
+    // Helper function to add/remove visual feedback
+    const setVisualFeedback = (notes, active, animationClass = 'chord-animation') => {
+        notes.forEach(noteName => {
+            let keyElement = document.querySelector(`.learn-piano [data-note="${noteName}"]`);
+            if (keyElement) {
+                if (active) {
+                    keyElement.classList.add(animationClass);
+                } else {
+                    keyElement.classList.remove(animationClass);
+                }
+            }
+        });
+    };
+
+    const individualNoteDuration = 0.6;
+    const delayBetweenNotes = 400;
+    const pauseBetweenSections = 300;
+
+    console.log(`🎵 Playing chord animation for: [${keysWithOctaves.join(', ')}]`);
+
+    // Play individual notes first
+    keysWithOctaves.forEach((noteToPlay, index) => {
+        const timeout = setTimeout(() => {
+            if (!learnTabAnimation) return; // Animation was cancelled
+
+            playNote(noteToPlay, individualNoteDuration);
+            setVisualFeedback([noteToPlay], true);
+
+            const clearTimeout = setTimeout(() => {
+                if (!learnTabAnimation) return;
+                setVisualFeedback([noteToPlay], false);
+            }, individualNoteDuration * 1000);
+
+            timeouts.push(clearTimeout);
+        }, index * delayBetweenNotes);
+
+        timeouts.push(timeout);
+    });
+
+    // Play full chord after individual notes
+    const fullChordDelay = (keysWithOctaves.length * delayBetweenNotes) + pauseBetweenSections;
+    const finalTimeout = setTimeout(() => {
+        if (!learnTabAnimation) return; // Animation was cancelled
+
+        setVisualFeedback(keysWithOctaves, true);
+        keysWithOctaves.forEach(noteToPlay => playNote(noteToPlay, 1.2));
+
+        const cleanupTimeout = setTimeout(() => {
+            if (!learnTabAnimation) return;
+            setVisualFeedback(keysWithOctaves, false);
+            learnTabAnimation = null;
+        }, 1200);
+
+        timeouts.push(cleanupTimeout);
+    }, fullChordDelay);
+
+    timeouts.push(finalTimeout);
+}
+
+// Play notes simultaneously (for non-chord combinations)
+function playNotesSimultaneously(keysWithOctaves) {
+    console.log(`🎵 Playing notes simultaneously: [${keysWithOctaves.join(', ')}]`);
+
     // Helper function to add/remove visual feedback
     const setVisualFeedback = (notes, active) => {
         notes.forEach(noteName => {
@@ -1361,42 +1513,9 @@ function playChord(noteNames, duration = 2.0) {
         });
     };
 
-    // Helper function to play notes simultaneously
-    const playNotesSimultaneously = (notes, noteDuration) => {
-        notes.forEach(noteToPlay => playNote(noteToPlay, noteDuration));
-    };
-
-    // Helper function to play notes individually with delays
-    const playNotesIndividually = (notes, noteDuration, delayBetween) => {
-        notes.forEach((noteToPlay, index) => {
-            setTimeout(() => {
-                playNote(noteToPlay, noteDuration);
-                setVisualFeedback([noteToPlay], true);
-                setTimeout(() => setVisualFeedback([noteToPlay], false), noteDuration * 1000);
-            }, index * delayBetween);
-        });
-    };
-
-    const chordDuration = 1.0;
-    const individualNoteDuration = 0.8;
-    const delayBetweenNotes = 500;
-    const pauseBetweenSections = 300;
-
     setVisualFeedback(keysWithOctaves, true);
-    playNotesSimultaneously(keysWithOctaves, chordDuration);
-    setTimeout(() => setVisualFeedback(keysWithOctaves, false), chordDuration * 1000);
-
-    const individualNotesStartTime = (chordDuration * 1000) + pauseBetweenSections;
-    setTimeout(() => {
-        playNotesIndividually(keysWithOctaves, individualNoteDuration, delayBetweenNotes);
-    }, individualNotesStartTime);
-
-    const finalChordStartTime = individualNotesStartTime + (keysWithOctaves.length * delayBetweenNotes) + pauseBetweenSections;
-    setTimeout(() => {
-        setVisualFeedback(keysWithOctaves, true);
-        playNotesSimultaneously(keysWithOctaves, chordDuration);
-        setTimeout(() => setVisualFeedback(keysWithOctaves, false), chordDuration * 1000);
-    }, finalChordStartTime);
+    keysWithOctaves.forEach(noteToPlay => playNote(noteToPlay, 1.0));
+    setTimeout(() => setVisualFeedback(keysWithOctaves, false), 1000);
 }
 
 
@@ -1422,6 +1541,9 @@ function getCurrentHighlightedNotes() {
 
 // Sync functions for bidirectional communication
 function syncToChordSelector(chordName) {
+    // Cancel any ongoing animation
+    cancelLearnTabAnimation();
+
     isSyncing = true;
 
     const chordMatch = chordName.match(/^([A-G]#?)(.+)$/);
@@ -1435,7 +1557,7 @@ function syncToChordSelector(chordName) {
             chordToKeysResult.innerHTML = chordKeys.map(key =>
                 `<span class="key-badge">${key}</span>`
             ).join('');
-            setTimeout(() => playChord(chordKeys, 1.5), 100);
+            setTimeout(() => playChord(chordKeys, 1.5, true), 100);
         }
     }
     isSyncing = false;
@@ -1628,17 +1750,31 @@ testPianoKeys.forEach(key => {
     key.addEventListener('click', () => {
         if (!testState.isTestActive || testState.mode !== 'chord-to-keys') return;
 
-        const noteKey = key.dataset.key;
-        if (testState.selectedNotes.has(noteKey)) {
+        const noteKey = key.dataset.key; // e.g., "C", "D#", etc.
+        const noteName = key.dataset.note; // e.g., "C4", "D#5", etc.
+        
+        // Check if this exact key is already selected
+        const isThisKeySelected = key.classList.contains('selected');
+        
+        if (isThisKeySelected) {
+            // If clicking the same exact key, toggle it off
             testState.selectedNotes.delete(noteKey);
             key.classList.remove('selected');
         } else {
+            // Remove any other octave of the same note that might be selected
+            testPianoKeys.forEach(otherKey => {
+                if (otherKey.dataset.key === noteKey) {
+                    otherKey.classList.remove('selected');
+                }
+            });
+            
+            // Add the new selection
             testState.selectedNotes.add(noteKey);
             key.classList.add('selected');
         }
 
         updateSelectedNotesDisplay();
-        playNote(key.dataset.note, 0.5);
+        playNote(noteName, 0.5);
     });
 });
 
@@ -1654,9 +1790,10 @@ document.addEventListener('keydown', (e) => {
 
     const noteKey = testKeyMap[e.key.toLowerCase()];
     if (noteKey && !e.repeat) {
+        // Find the first available key with this note (prioritize lower octave)
         const keyElement = document.querySelector(`.test-piano [data-key="${noteKey}"]`);
         if (keyElement) {
-            keyElement.click(); // Trigger the click event
+            keyElement.click(); // Trigger the click event which now handles octave deduplication
         }
     }
 

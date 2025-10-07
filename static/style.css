@@ -541,7 +541,6 @@ body {
 
 .btn-small {
     padding: var(--space-2);
-    width: 32px;
     height: 32px;
     border-radius: var(--radius);
 }
@@ -736,6 +735,108 @@ body {
 .learn-piano .key.highlighted.root-note {
     background: linear-gradient(135deg, var(--primary), var(--primary-light)) !important;
     border-color: var(--primary) !important;
+}
+
+/* Chord animation styles for Learn tab - Natural key press effect */
+.key.chord-animation {
+    /* Use smooth transitions instead of abrupt changes */
+    transition: background 0.1s ease-out, color 0.1s ease-out, border-color 0.1s ease-out;
+}
+
+/* Natural key press animation - simulates actual key press with smooth borders */
+@keyframes naturalKeyPress {
+    0% {
+        transform: scale(1) translateY(0px);
+        background: linear-gradient(to bottom, #fff, #f3f4f6);
+        border-color: #b8c1d1;
+        box-shadow: var(--shadow);
+        color: var(--text-secondary);
+    }
+    15% {
+        background: linear-gradient(135deg, var(--success), #34d399);
+        border-color: var(--success);
+        color: white;
+    }
+    30% {
+        transform: scale(0.96) translateY(2px);
+        background: linear-gradient(135deg, var(--success), #34d399);
+        border-color: var(--success);
+        box-shadow: 0 1px 3px rgba(16, 185, 129, 0.3);
+        color: white;
+    }
+    70% {
+        transform: scale(0.96) translateY(2px);
+        background: linear-gradient(135deg, var(--success), #34d399);
+        border-color: var(--success);
+        box-shadow: 0 1px 3px rgba(16, 185, 129, 0.3);
+        color: white;
+    }
+    85% {
+        transform: scale(1) translateY(0px);
+        background: linear-gradient(135deg, var(--success), #34d399);
+        border-color: var(--success);
+        box-shadow: var(--shadow);
+        color: white;
+    }
+    100% {
+        transform: scale(1) translateY(0px);
+        background: linear-gradient(to bottom, #fff, #f3f4f6);
+        border-color: #b8c1d1;
+        box-shadow: var(--shadow);
+        color: var(--text-secondary);
+    }
+}
+
+@keyframes naturalKeyPressBlack {
+    0% {
+        transform: translateX(-50%) scale(1) translateY(0px);
+        background: linear-gradient(to bottom, #4a5568, #2d3748);
+        border-color: #b8c1d1;
+        box-shadow: var(--shadow);
+        color: white;
+    }
+    15% {
+        background: linear-gradient(135deg, var(--success), #34d399);
+        border-color: var(--success);
+        color: white;
+    }
+    30% {
+        transform: translateX(-50%) scale(0.96) translateY(2px);
+        background: linear-gradient(135deg, var(--success), #34d399);
+        border-color: var(--success);
+        box-shadow: 0 1px 3px rgba(16, 185, 129, 0.3);
+        color: white;
+    }
+    70% {
+        transform: translateX(-50%) scale(0.96) translateY(2px);
+        background: linear-gradient(135deg, var(--success), #34d399);
+        border-color: var(--success);
+        box-shadow: 0 1px 3px rgba(16, 185, 129, 0.3);
+        color: white;
+    }
+    85% {
+        transform: translateX(-50%) scale(1) translateY(0px);
+        background: linear-gradient(135deg, var(--success), #34d399);
+        border-color: var(--success);
+        box-shadow: var(--shadow);
+        color: white;
+    }
+    100% {
+        transform: translateX(-50%) scale(1) translateY(0px);
+        background: linear-gradient(to bottom, #4a5568, #2d3748);
+        border-color: #b8c1d1;
+        box-shadow: var(--shadow);
+        color: white;
+    }
+}
+
+/* Apply the natural press animation */
+.key.white.chord-animation {
+    animation: naturalKeyPress 0.6s ease-out;
+}
+
+.key.black.chord-animation {
+    animation: naturalKeyPressBlack 0.6s ease-out;
 }
 
 /* ==========================================================================
