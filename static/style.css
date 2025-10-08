@@ -605,7 +605,7 @@ body {
     height: 60%;
     background: linear-gradient(to bottom, #4a5568, #2d3748);
     color: white;
-    z-index: 2;
+    z-index: 20;
     top: 0;
     border-radius: 0 0 var(--radius-sm) var(--radius-sm);
     justify-content: space-around;
@@ -724,6 +724,45 @@ body {
 .key.black.active,
 .test-piano .key.black.selected {
     transform: translateX(-50%) scale(0.98);
+}
+
+/* Test feedback styles for piano keys - High specificity to override all other styles */
+.piano.test-piano .key.correct,
+.test-piano .piano .key.correct,
+.test-piano .key.correct {
+    background: linear-gradient(135deg, #10b981, #059669) !important;
+    color: white !important;
+    border-color: #10b981 !important;
+    animation: correctPulse 0.6s ease !important;
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.6) !important;
+    transform: scale(0.98) !important;
+    z-index: 10 !important;
+}
+
+.piano.test-piano .key.black.correct,
+.test-piano .piano .key.black.correct,
+.test-piano .key.black.correct {
+    transform: translateX(-50%) scale(0.98) !important;
+    background: linear-gradient(135deg, #10b981, #059669) !important;
+}
+
+.piano.test-piano .key.incorrect,
+.test-piano .piano .key.incorrect,
+.test-piano .key.incorrect {
+    background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+    color: white !important;
+    border-color: #ef4444 !important;
+    animation: incorrectShake 0.6s ease !important;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.6) !important;
+    transform: scale(0.98) !important;
+    z-index: 10 !important;
+}
+
+.piano.test-piano .key.black.incorrect,
+.test-piano .piano .key.black.incorrect,
+.test-piano .key.black.incorrect {
+    transform: translateX(-50%) scale(0.98) !important;
+    background: linear-gradient(135deg, #ef4444, #dc2626) !important;
 }
 
 .learn-piano .key.highlighted {
@@ -1403,6 +1442,15 @@ body {
     font-weight: 600;
     font-size: 1.125rem;
     border: 1px solid rgba(255, 255, 255, 0.3);
+    transition: all 0.3s ease;
+}
+
+.visual-note.correct-note {
+    background: linear-gradient(135deg, var(--success), #059669);
+    color: white;
+    border-color: var(--success);
+    animation: correctPulse 0.6s ease;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
 }
 
 .selected-notes {

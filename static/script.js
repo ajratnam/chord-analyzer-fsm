@@ -1327,24 +1327,13 @@ function highlightPianoKeys(keys) {
     // Clear previous highlights
     clearPianoHighlights();
 
-    // Get keys with octaves for playback and accurate highlighting
-    const rootNote = keys[0];
-    const rootIndex = noteNames.indexOf(rootNote);
-    let currentOctave = 4;
-    let lastNoteIndex = rootIndex;
-
-    const keysWithOctaves = keys.map((key, index) => {
-        const noteIndex = noteNames.indexOf(key);
-        if (index > 0 && noteIndex < lastNoteIndex) {
-            currentOctave++;
-        }
-        lastNoteIndex = noteIndex;
-        return `${key}${currentOctave}`;
-    });
+    // Map chord notes to proper octaves for consistent highlighting and playing
+    const keysWithOctaves = mapChordNotesToOctaves(keys);
 
     // Highlight the chord keys
     keysWithOctaves.forEach((key, index) => {
         let keyElement = document.querySelector(`.learn-piano [data-note="${key}"]`);
+        
         if (keyElement) {
             keyElement.classList.add('highlighted');
             if (index === 0) {
@@ -1356,6 +1345,42 @@ function highlightPianoKeys(keys) {
     // Update highlighted notes display
     const highlightedNotes = document.getElementById('highlightedNotes');
     highlightedNotes.textContent = keys.join(', ');
+}
+
+// Helper function to map chord notes to proper octaves
+function mapChordNotesToOctaves(keys) {
+    const keysWithOctaves = [];
+    let currentOctave = 4;
+    
+    for (let i = 0; i < keys.length; i++) {
+        const currentNote = keys[i];
+        const currentNoteIndex = noteNames.indexOf(currentNote);
+        
+        if (i > 0) {
+            const previousNote = keys[i - 1];
+            const previousNoteIndex = noteNames.indexOf(previousNote);
+            
+            // If current note index is less than previous, we've wrapped around to next octave
+            if (currentNoteIndex <= previousNoteIndex) {
+                currentOctave++;
+            }
+        }
+        
+        // Check if this octave exists on the piano, fallback if needed
+        const targetNote = `${currentNote}${currentOctave}`;
+        const keyElement = document.querySelector(`.learn-piano [data-note="${targetNote}"]`);
+        
+        if (keyElement) {
+            keysWithOctaves.push(targetNote);
+        } else {
+            // Fallback to available octave
+            const fallbackNote = document.querySelector(`.learn-piano [data-note="${currentNote}4"]`) ? 
+                `${currentNote}4` : `${currentNote}5`;
+            keysWithOctaves.push(fallbackNote);
+        }
+    }
+    
+    return keysWithOctaves;
 }
 
 
@@ -1379,25 +1404,13 @@ function playChord(noteNames, duration = 2.0, forceAnimation = false) {
     // Cancel any ongoing animation
     cancelLearnTabAnimation();
 
-    // Get keys with octaves for playback
-    const rootNote = noteNames[0];
-    const rootIndex = noteNames.indexOf(rootNote);
-    let currentOctave = 4;
-    let lastNoteIndex = rootIndex;
-
-    const keysWithOctaves = noteNames.map((key, index) => {
-        const noteIndex = noteNames.indexOf(key);
-        if (index > 0 && noteIndex < lastNoteIndex) {
-            currentOctave++;
-        }
-        lastNoteIndex = noteIndex;
-        return `${key}${currentOctave}`;
-    });
+    // Use the same octave mapping as highlighting for consistency
+    const keysWithOctaves = mapChordNotesToOctaves(noteNames);
 
     // Check if this is a proper chord or just selected notes
     const isProperChord = forceAnimation || isValidChordFromNotes(noteNames);
 
-    console.log(`Playing chord: [${noteNames.join(', ')}], isProperChord: ${isProperChord}`);
+    console.log(`Playing chord: [${noteNames.join(', ')}] -> [${keysWithOctaves.join(', ')}], isProperChord: ${isProperChord}`);
 
     if (isProperChord && noteNames.length >= 3) {
         // Play full animation: individual notes → full chord
@@ -1872,9 +1885,12 @@ function generateQuestions() {
             const allOptions = [chordName, ...wrongOptions].sort(() => Math.random() - 0.5);
             const correctIndex = allOptions.indexOf(chordName);
 
+            // Shuffle the chord notes to make it more challenging
+            const shuffledNotes = [...chordNotes].sort(() => Math.random() - 0.5);
+
             testState.questions.push({
                 type: 'keys-to-chord',
-                notes: chordNotes,
+                notes: shuffledNotes,
                 correctChord: chordName,
                 options: allOptions,
                 correctIndex: correctIndex
@@ -1931,6 +1947,11 @@ function showQuestion() {
 
     testPianoKeys.forEach(key => key.classList.remove('selected', 'correct', 'incorrect'));
     optionButtons.forEach(btn => btn.classList.remove('selected', 'correct', 'incorrect'));
+    
+    // Clear any previous visual note highlighting
+    document.querySelectorAll('.visual-note').forEach(note => {
+        note.classList.remove('correct-note');
+    });
 
     if (question.type === 'chord-to-keys') {
         questionText.textContent = question.chord;
@@ -1979,10 +2000,24 @@ function submitAnswer() {
         isCorrect = JSON.stringify(selected) === JSON.stringify(correct);
         correctDetail = `The correct notes were ${correct.join(', ')}.`;
 
+        // Map correct notes to specific octaves to avoid highlighting all octaves
+        const correctNotesWithOctaves = mapChordNotesToOctaves(correct);
+        
+        // Get the actual selected keys with their octaves by finding which keys have the 'selected' class
+        const selectedNotesWithOctaves = Array.from(testPianoKeys)
+            .filter(key => key.classList.contains('selected'))
+            .map(key => key.dataset.note);
+        
         testPianoKeys.forEach(key => {
-            const noteKey = key.dataset.key;
-            if (correct.includes(noteKey)) key.classList.add('correct');
-            else if (selected.includes(noteKey)) key.classList.add('incorrect');
+            const noteWithOctave = key.dataset.note; // e.g., "C4", "F#5"
+            
+            if (correctNotesWithOctaves.includes(noteWithOctave)) {
+                // Highlight the specific octave of correct keys in green
+                key.classList.add('correct');
+            } else if (selectedNotesWithOctaves.includes(noteWithOctave)) {
+                // Highlight incorrectly selected keys in red
+                key.classList.add('incorrect');
+            }
         });
     } else {
         isCorrect = testState.selectedOption === question.correctIndex;
@@ -1992,6 +2027,26 @@ function submitAnswer() {
             if (index === question.correctIndex) btn.classList.add('correct');
             else if (index === testState.selectedOption) btn.classList.add('incorrect');
         });
+        
+        // For keys-to-chord mode, highlight the correct notes in the visual display when wrong
+        if (!isCorrect) {
+            // Get the correct chord notes
+            const correctChordNotes = getChordKeys(
+                question.correctChord.match(/^([A-G]#?)/)[1], 
+                question.correctChord.replace(/^[A-G]#?/, '')
+            );
+            
+            if (correctChordNotes) {
+                // Highlight the visual notes that correspond to the correct chord
+                const visualNotes = document.querySelectorAll('.visual-note');
+                visualNotes.forEach(noteElement => {
+                    const noteText = noteElement.textContent.trim();
+                    if (correctChordNotes.includes(noteText)) {
+                        noteElement.classList.add('correct-note');
+                    }
+                });
+            }
+        }
     }
 
     if (isCorrect) {
@@ -2178,6 +2233,23 @@ function hideFeedback() {
 // Initial UI setup for test tab
 updateTestModeDescription();
 resetTest();
+
+// Debug function to test piano key highlighting
+window.testPianoHighlight = function() {
+    console.log('Testing piano key highlighting...');
+    const keys = document.querySelectorAll('.test-piano .key');
+    console.log('Found', keys.length, 'keys');
+    
+    keys.forEach((key, index) => {
+        if (index < 3) {
+            key.classList.add('correct');
+            console.log('Added correct to', key.dataset.key);
+        } else if (index < 6) {
+            key.classList.add('incorrect');
+            console.log('Added incorrect to', key.dataset.key);
+        }
+    });
+};
 
 // Initialize personal best display
 document.addEventListener('DOMContentLoaded', () => {
