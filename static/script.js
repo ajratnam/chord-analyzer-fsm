@@ -2000,23 +2000,34 @@ function submitAnswer() {
         isCorrect = JSON.stringify(selected) === JSON.stringify(correct);
         correctDetail = `The correct notes were ${correct.join(', ')}.`;
 
-        // Map correct notes to specific octaves to avoid highlighting all octaves
-        const correctNotesWithOctaves = mapChordNotesToOctaves(correct);
+        // Get the keys that were actually selected by the user
+        const selectedKeys = Array.from(testPianoKeys).filter(key => key.classList.contains('selected'));
         
-        // Get the actual selected keys with their octaves by finding which keys have the 'selected' class
-        const selectedNotesWithOctaves = Array.from(testPianoKeys)
-            .filter(key => key.classList.contains('selected'))
-            .map(key => key.dataset.note);
+        // For each correct note that wasn't selected, find the nearest octave to highlight
+        const correctNotesToHighlight = new Set();
         
-        testPianoKeys.forEach(key => {
-            const noteWithOctave = key.dataset.note; // e.g., "C4", "F#5"
-            
-            if (correctNotesWithOctaves.includes(noteWithOctave)) {
-                // Highlight the specific octave of correct keys in green
+        // First, mark the user's selected keys as correct or incorrect
+        selectedKeys.forEach(key => {
+            const noteKey = key.dataset.key;
+            if (correct.includes(noteKey)) {
                 key.classList.add('correct');
-            } else if (selectedNotesWithOctaves.includes(noteWithOctave)) {
-                // Highlight incorrectly selected keys in red
+                correctNotesToHighlight.add(noteKey); // Track that we've shown this note
+            } else {
                 key.classList.add('incorrect');
+            }
+        });
+        
+        // For any correct notes that the user didn't select, highlight the nearest octave
+        correct.forEach(noteKey => {
+            if (!correctNotesToHighlight.has(noteKey)) {
+                // Find the nearest octave of this note (prefer lower octaves)
+                const nearestKey = document.querySelector(`.test-piano [data-key="${noteKey}"][data-note="${noteKey}4"]`) ||
+                                 document.querySelector(`.test-piano [data-key="${noteKey}"][data-note="${noteKey}5"]`) ||
+                                 document.querySelector(`.test-piano [data-key="${noteKey}"]`);
+                
+                if (nearestKey) {
+                    nearestKey.classList.add('correct');
+                }
             }
         });
     } else {
