@@ -2285,3 +2285,348 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+// ==========================================================================
+// FSM Parser Interface
+// ==========================================================================
+
+let fsmData = null;
+let fsmNetwork = null;
+
+function initParserInterface() {
+    const parseFsmBtn = document.getElementById('parseFsmBtn');
+    const parserStatus = document.getElementById('parserStatus');
+    
+    if (parseFsmBtn) {
+        parseFsmBtn.addEventListener('click', parseFsmFile);
+    }
+}
+
+async function parseFsmFile() {
+    const parseFsmBtn = document.getElementById('parseFsmBtn');
+    const parserStatus = document.getElementById('parserStatus');
+    const statusText = parserStatus.querySelector('.status-text');
+    
+    // Update UI to loading state
+    parseFsmBtn.disabled = true;
+    parserStatus.className = 'parser-status loading';
+    statusText.textContent = 'Parsing FSM file...';
+    
+    try {
+        const response = await fetch('/parse_fsm');
+        const data = await response.json();
+        
+        if (data.success) {
+            fsmData = data;
+            
+            // Update status
+            parserStatus.className = 'parser-status success';
+            statusText.textContent = 'FSM parsed successfully';
+            
+            // Display results
+            displayGrammar(JSON.parse(data.grammar));
+            displayParsingTable(JSON.parse(data.parsing_table));
+            displayFirstFollowSets(JSON.parse(data.first_follow));
+            displayFsmVisualization(data.analysis.visualization_data);
+            displayParseTree(data.parse_tree);
+            displayTokens(data.tokens);
+            
+        } else {
+            throw new Error(data.error || 'Unknown parsing error');
+        }
+        
+    } catch (error) {
+        console.error('FSM parsing error:', error);
+        parserStatus.className = 'parser-status error';
+        statusText.textContent = `Error: ${error.message}`;
+        
+        // Clear displays
+        clearParserDisplays();
+    } finally {
+        parseFsmBtn.disabled = false;
+    }
+}
+
+function displayGrammar(grammar) {
+    const container = document.getElementById('grammarDisplay');
+    
+    // Display grammar rules format
+    let tableHtml = '<table><thead><tr><th>Non-Terminal</th><th>Production Rules</th></tr></thead><tbody>';
+    
+    Object.entries(grammar).forEach(([nonTerminal, productions]) => {
+        const productionStr = Array.isArray(productions) ? productions.join(' | ') : productions;
+        tableHtml += `<tr><td><strong>${nonTerminal}</strong></td><td>${productionStr}</td></tr>`;
+    });
+    
+    tableHtml += '</tbody></table>';
+    container.innerHTML = tableHtml;
+}
+
+function displayParsingTable(parsingTable) {
+    const container = document.getElementById('parsingTableDisplay');
+    
+    // Handle LL(1) parsing table format
+    const nonTerminals = new Set();
+    const terminals = new Set();
+    
+    Object.keys(parsingTable).forEach(key => {
+        const [nt, t] = key.split(',');
+        if (nt && t) {
+            nonTerminals.add(nt);
+            terminals.add(t);
+        }
+    });
+    
+    const ntArray = Array.from(nonTerminals).sort();
+    const tArray = Array.from(terminals).sort();
+    
+    if (ntArray.length === 0 || tArray.length === 0) {
+        container.innerHTML = '<div class="empty-message"><i class="fas fa-exclamation-triangle"></i><p>Invalid parsing table format</p></div>';
+        return;
+    }
+    
+    // Create LL(1) parsing table
+    let tableHtml = '<table><thead><tr><th>Non-Terminal</th>';
+    tArray.forEach(terminal => {
+        tableHtml += `<th>${terminal}</th>`;
+    });
+    tableHtml += '</tr></thead><tbody>';
+    
+    ntArray.forEach(nt => {
+        tableHtml += `<tr><td><strong>${nt}</strong></td>`;
+        tArray.forEach(terminal => {
+            const key = `${nt},${terminal}`;
+            const production = parsingTable[key];
+            if (production) {
+                const productionStr = Array.isArray(production) ? production.join(' ') : production;
+                tableHtml += `<td>${productionStr}</td>`;
+            } else {
+                tableHtml += '<td class="empty">—</td>';
+            }
+        });
+        tableHtml += '</tr>';
+    });
+    
+    tableHtml += '</tbody></table>';
+    container.innerHTML = tableHtml;
+}
+
+function displayFirstFollowSets(firstFollow) {
+    const container = document.getElementById('firstFollowDisplay');
+    
+    let html = '<div class="set-section"><h4>FIRST Sets</h4>';
+    Object.entries(firstFollow.FIRST).forEach(([symbol, set]) => {
+        html += `<div class="set-item">
+            <div class="set-item-name">${symbol}</div>
+            <div class="set-item-values">`;
+        set.forEach(value => {
+            html += `<span class="set-value">${value}</span>`;
+        });
+        html += '</div></div>';
+    });
+    html += '</div>';
+    
+    html += '<div class="set-section"><h4>FOLLOW Sets</h4>';
+    Object.entries(firstFollow.FOLLOW).forEach(([symbol, set]) => {
+        html += `<div class="set-item">
+            <div class="set-item-name">${symbol}</div>
+            <div class="set-item-values">`;
+        set.forEach(value => {
+            html += `<span class="set-value">${value}</span>`;
+        });
+        html += '</div></div>';
+    });
+    html += '</div>';
+    
+    container.innerHTML = html;
+}
+
+function displayFsmVisualization(visualizationData) {
+    const container = document.getElementById('fsmVisualization');
+    
+    if (!visualizationData || !visualizationData.nodes) {
+        container.innerHTML = '<div class="empty-message"><i class="fas fa-project-diagram"></i><p>No visualization data available</p></div>';
+        return;
+    }
+    
+    // Prepare nodes for vis.js
+    const nodes = visualizationData.nodes.map(node => ({
+        id: node.id,
+        label: node.is_start ? 'START' : (node.name || `State ${node.id}`),
+        color: {
+            background: node.is_start ? '#10b981' : (node.is_chord ? '#6366f1' : '#f3f4f6'),
+            border: node.is_start ? '#059669' : (node.is_chord ? '#4f46e5' : '#d1d5db'),
+            highlight: {
+                background: node.is_start ? '#34d399' : (node.is_chord ? '#818cf8' : '#e5e7eb'),
+                border: node.is_start ? '#10b981' : (node.is_chord ? '#6366f1' : '#9ca3af')
+            }
+        },
+        font: {
+            color: node.is_start || node.is_chord ? 'white' : '#374151',
+            size: 12,
+            face: 'Inter'
+        },
+        shape: 'box',
+        margin: 10,
+        borderWidth: 2
+    }));
+    
+    // Prepare edges for vis.js
+    const edges = visualizationData.edges.map(edge => ({
+        from: edge.from,
+        to: edge.to,
+        label: edge.label,
+        color: {
+            color: edge.has_dot ? '#f59e0b' : '#6b7280',
+            highlight: '#374151'
+        },
+        font: {
+            color: '#374151',
+            size: 10,
+            face: 'Fira Code'
+        },
+        arrows: {
+            to: {
+                enabled: true,
+                scaleFactor: 0.8
+            }
+        },
+        smooth: {
+            type: 'curvedCW',
+            roundness: 0.2
+        }
+    }));
+    
+    // Create network
+    const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
+    const options = {
+        layout: {
+            hierarchical: {
+                enabled: false
+            }
+        },
+        physics: {
+            enabled: true,
+            stabilization: { iterations: 100 },
+            barnesHut: {
+                gravitationalConstant: -2000,
+                centralGravity: 0.3,
+                springLength: 95,
+                springConstant: 0.04,
+                damping: 0.09
+            }
+        },
+        interaction: {
+            dragNodes: true,
+            dragView: true,
+            zoomView: true
+        },
+        nodes: {
+            borderWidth: 2,
+            shadow: true
+        },
+        edges: {
+            width: 2,
+            shadow: true
+        }
+    };
+    
+    // Clear container and create network
+    container.innerHTML = '';
+    fsmNetwork = new vis.Network(container, data, options);
+    
+    // Add click handler for nodes
+    fsmNetwork.on('click', function(params) {
+        if (params.nodes.length > 0) {
+            const nodeId = params.nodes[0];
+            const node = visualizationData.nodes.find(n => n.id === nodeId);
+            if (node && node.name && node.name !== 'START') {
+                // Highlight chord on piano if in analyze tab
+                highlightChordOnPiano(node.name);
+            }
+        }
+    });
+}
+
+function displayParseTree(parseTree) {
+    const container = document.getElementById('parseTreeDisplay');
+    
+    if (!parseTree) {
+        container.innerHTML = '<div class="empty-message"><i class="fas fa-sitemap"></i><p>No parse tree available</p></div>';
+        return;
+    }
+    
+    function renderNode(node, depth = 0) {
+        const indent = '  '.repeat(depth);
+        const nodeClass = node.type === 'EPSILON' ? 'epsilon' : 
+                         ['DIGIT', 'KEY', 'ACCENT', 'CHORD_TYPE', 'SPACE', 'DOT', 'NEWLINE', 'START'].includes(node.type) ? 'terminal' : 'non-terminal';
+        
+        let html = `<div class="tree-node ${nodeClass}" style="margin-left: ${depth * 20}px">
+            ${indent}${node.type}: "${node.value}"
+        </div>`;
+        
+        if (node.children && node.children.length > 0) {
+            html += '<div class="tree-children">';
+            node.children.forEach(child => {
+                html += renderNode(child, depth + 1);
+            });
+            html += '</div>';
+        }
+        
+        return html;
+    }
+    
+    container.innerHTML = renderNode(parseTree);
+}
+
+function displayTokens(tokens) {
+    const container = document.getElementById('tokensDisplay');
+    
+    if (!tokens || tokens.length === 0) {
+        container.innerHTML = '<div class="empty-message"><i class="fas fa-tags"></i><p>No tokens available</p></div>';
+        return;
+    }
+    
+    let html = '';
+    tokens.forEach(token => {
+        const displayValue = token.value === '\n' ? '\\n' : 
+                           token.value === ' ' ? '␣' : 
+                           token.value || 'ε';
+        
+        html += `<div class="token-item">
+            <span class="token-type">${token.type}</span>
+            <span class="token-value">${displayValue}</span>
+            <span class="token-position">(${token.line}:${token.column})</span>
+        </div>`;
+    });
+    
+    container.innerHTML = html;
+}
+
+function clearParserDisplays() {
+    const displays = [
+        'grammarDisplay',
+        'parsingTableDisplay',
+        'firstFollowDisplay', 
+        'fsmVisualization',
+        'parseTreeDisplay',
+        'tokensDisplay'
+    ];
+    
+    displays.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.innerHTML = '<div class="empty-message"><i class="fas fa-exclamation-triangle"></i><p>Parsing failed</p></div>';
+        }
+    });
+}
+
+function highlightChordOnPiano(chordName) {
+    // This function can be called from FSM visualization to highlight chords
+    // Implementation would depend on the current tab and piano availability
+    console.log(`Highlighting chord: ${chordName}`);
+}
+
+// Initialize parser interface when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    initParserInterface();
+});

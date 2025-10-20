@@ -7,6 +7,7 @@ import threading
 from werkzeug.utils import secure_filename
 import pretty_midi
 import ChordsFSM as chords
+import fsm_parser
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'your-secret-key'
@@ -248,6 +249,15 @@ def handle_get_chords():
 def handle_clear_history():
     detector.clear_history()
     emit('history_cleared')
+
+@app.route('/parse_fsm')
+def parse_fsm():
+    """Parse the FSM file and return analysis"""
+    try:
+        result = fsm_parser.parse_fsm_file('chords-stripped.fsm')
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 # Background task to send chord updates
 def background_chord_updates():

@@ -222,7 +222,8 @@ body {
 /* Grid Layouts */
 .main-grid,
 .learn-grid,
-.test-grid {
+.test-grid,
+.parser-grid {
     max-width: 1200px;
     margin: 0 auto;
     display: grid;
@@ -236,12 +237,18 @@ body {
     .learn-grid {
         grid-template-columns: 1fr 1fr;
     }
+    
+    .parser-grid {
+        grid-template-columns: 1fr 1fr;
+    }
 }
 
 .upload-card,
 .piano-learn-card,
 .test-mode-card,
-.test-interface-card {
+.test-interface-card,
+.parser-control-card,
+.fsm-visualization-card {
     grid-column: 1 / -1;
 }
 
@@ -1794,3 +1801,289 @@ body {
     font-size: 0.75rem;
     padding: 0.25rem 0.75rem;
 }
+/* =====
+=====================================================================
+   FSM Parser Styles
+   ========================================================================== */
+
+.parser-controls {
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.parser-status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-hover);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.875rem;
+}
+
+.parser-status.loading {
+    color: var(--warning);
+}
+
+.parser-status.success {
+    color: var(--success);
+}
+
+.parser-status.error {
+    color: var(--error);
+}
+
+/* Parsing Table */
+.table-container {
+    padding: var(--space-4);
+    overflow-x: auto;
+}
+
+.parsing-table {
+    min-height: 200px;
+    background: var(--surface-hover);
+    border-radius: var(--radius);
+    border: 1px solid var(--border-light);
+}
+
+.parsing-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.parsing-table th,
+.parsing-table td {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    text-align: left;
+}
+
+.parsing-table th {
+    background: var(--primary);
+    color: white;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+}
+
+.parsing-table td {
+    background: var(--surface);
+}
+
+.parsing-table td.empty {
+    background: var(--surface-hover);
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+/* FIRST & FOLLOW Sets */
+.sets-container {
+    padding: var(--space-4);
+}
+
+.sets-display {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+    min-height: 200px;
+}
+
+.set-section {
+    background: var(--surface-hover);
+    border-radius: var(--radius);
+    border: 1px solid var(--border-light);
+    padding: var(--space-4);
+}
+
+.set-section h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: var(--space-3);
+    text-align: center;
+    padding-bottom: var(--space-2);
+    border-bottom: 2px solid var(--primary);
+}
+
+.set-item {
+    margin-bottom: var(--space-3);
+    padding: var(--space-2);
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+}
+
+.set-item-name {
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: var(--space-1);
+}
+
+.set-item-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.set-value {
+    background: linear-gradient(135deg, var(--secondary), var(--secondary-light));
+    color: white;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+/* FSM Visualization */
+.fsm-container {
+    padding: var(--space-4);
+}
+
+.fsm-display {
+    min-height: 400px;
+    background: var(--surface-hover);
+    border-radius: var(--radius);
+    border: 1px solid var(--border-light);
+    position: relative;
+}
+
+#fsmVisualization {
+    width: 100%;
+    height: 400px;
+}
+
+/* Parse Tree */
+.tree-container {
+    padding: var(--space-4);
+    overflow: auto;
+}
+
+.parse-tree {
+    min-height: 300px;
+    background: var(--surface-hover);
+    border-radius: var(--radius);
+    border: 1px solid var(--border-light);
+    padding: var(--space-4);
+}
+
+.tree-node {
+    margin: var(--space-2) 0;
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--primary);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+}
+
+.tree-node.terminal {
+    border-left-color: var(--success);
+    background: rgba(16, 185, 129, 0.05);
+}
+
+.tree-node.non-terminal {
+    border-left-color: var(--primary);
+    background: rgba(99, 102, 241, 0.05);
+}
+
+.tree-node.epsilon {
+    border-left-color: var(--text-muted);
+    background: var(--surface-hover);
+    font-style: italic;
+}
+
+.tree-children {
+    margin-left: var(--space-6);
+    border-left: 1px dashed var(--border);
+    padding-left: var(--space-4);
+}
+
+/* Tokens */
+.tokens-container {
+    padding: var(--space-4);
+}
+
+.tokens-list {
+    min-height: 200px;
+    background: var(--surface-hover);
+    border-radius: var(--radius);
+    border: 1px solid var(--border-light);
+    padding: var(--space-4);
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.token-item {
+    display: inline-block;
+    margin: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    transition: all 0.2s ease;
+}
+
+.token-item:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+}
+
+.token-type {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+    padding: 2px var(--space-1);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    margin-right: var(--space-1);
+}
+
+.token-value {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.token-position {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    margin-left: var(--space-1);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .sets-display {
+        grid-template-columns: 1fr;
+    }
+    
+    .parser-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Loading animation */
+@keyframes parserSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.parser-status.loading::before {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--warning);
+    border-top: 2px solid transparent;
+    border-radius: 50%;
+    animation: parserSpin 1s linear infinite;
+    margin-right: var(--space-2);
+}
+
+/* ==========================================================================
+   End of FSM Parser Styles
+   ========================================================================== */

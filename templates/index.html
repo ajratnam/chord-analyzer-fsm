@@ -10,6 +10,7 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/vis-network@latest/dist/vis-network.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script src="https://unpkg.com/soundfont-player@0.12.0/dist/soundfont-player.js"></script>
 </head>
@@ -48,6 +49,10 @@
                 <button class="nav-tab" data-tab="test">
                     <i class="fas fa-gamepad"></i>
                     <span>Test</span>
+                </button>
+                <button class="nav-tab" data-tab="parser">
+                    <i class="fas fa-code"></i>
+                    <span>FSM Parser</span>
                 </button>
             </div>
         </nav>
@@ -667,9 +672,148 @@
                 </div>
             </div>
         </div>
+
+        <div class="tab-content" id="parser-tab">
+            <div class="parser-grid">
+                <div class="card parser-control-card">
+                    <div class="card-header">
+                        <i class="fas fa-code"></i>
+                        <div>
+                            <h3>FSM Grammar Parser</h3>
+                            <p>Parse and analyze the chord detection finite state machine</p>
+                        </div>
+                    </div>
+
+                    <div class="parser-controls">
+                        <button id="parseFsmBtn" class="btn btn-primary">
+                            <i class="fas fa-play"></i>
+                            Parse FSM File
+                        </button>
+                        <div class="parser-status" id="parserStatus">
+                            <span class="status-text">Ready to parse</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card parsing-table-card">
+                    <div class="card-header">
+                        <i class="fas fa-code"></i>
+                        <div>
+                            <h3>Grammar</h3>
+                            <p>Context-free grammar rules for the FSM format</p>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <div id="grammarDisplay" class="parsing-table">
+                            <div class="empty-message">
+                                <i class="fas fa-code"></i>
+                                <p>Click "Parse FSM File" to generate grammar</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card parsing-table-card">
+                    <div class="card-header">
+                        <i class="fas fa-table"></i>
+                        <div>
+                            <h3>LL(1) Parsing Table</h3>
+                            <p>Generated LL(1) parsing table for predictive parsing</p>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <div id="parsingTableDisplay" class="parsing-table">
+                            <div class="empty-message">
+                                <i class="fas fa-table"></i>
+                                <p>Click "Parse FSM File" to generate parsing table</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card first-follow-card">
+                    <div class="card-header">
+                        <i class="fas fa-list"></i>
+                        <div>
+                            <h3>FIRST & FOLLOW Sets</h3>
+                            <p>Computed FIRST and FOLLOW sets for grammar symbols</p>
+                        </div>
+                    </div>
+
+                    <div class="sets-container">
+                        <div class="sets-display" id="firstFollowDisplay">
+                            <div class="empty-message">
+                                <i class="fas fa-list"></i>
+                                <p>Parse FSM file to see FIRST and FOLLOW sets</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card fsm-visualization-card">
+                    <div class="card-header">
+                        <i class="fas fa-project-diagram"></i>
+                        <div>
+                            <h3>FSM Visualization</h3>
+                            <p>Interactive state machine diagram</p>
+                        </div>
+                    </div>
+
+                    <div class="fsm-container">
+                        <div id="fsmVisualization" class="fsm-display">
+                            <div class="empty-message">
+                                <i class="fas fa-project-diagram"></i>
+                                <p>Parse FSM file to see state machine visualization</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card parse-tree-card">
+                    <div class="card-header">
+                        <i class="fas fa-sitemap"></i>
+                        <div>
+                            <h3>Parse Tree</h3>
+                            <p>Hierarchical structure of the parsed FSM</p>
+                        </div>
+                    </div>
+
+                    <div class="tree-container">
+                        <div id="parseTreeDisplay" class="parse-tree">
+                            <div class="empty-message">
+                                <i class="fas fa-sitemap"></i>
+                                <p>Parse FSM file to see parse tree</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card tokens-card">
+                    <div class="card-header">
+                        <i class="fas fa-tags"></i>
+                        <div>
+                            <h3>Token Stream</h3>
+                            <p>Lexical analysis output</p>
+                        </div>
+                    </div>
+
+                    <div class="tokens-container">
+                        <div id="tokensDisplay" class="tokens-list">
+                            <div class="empty-message">
+                                <i class="fas fa-tags"></i>
+                                <p>Parse FSM file to see token stream</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script src="https://unpkg.com/vis-network@latest/dist/vis-network.min.js"></script>
 </body>
 
 </html>
