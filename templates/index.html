@@ -29,9 +29,54 @@
                     </div>
                 </div>
 
-                <div class="connection-status" id="connectionStatus">
-                    <div class="status-dot"></div>
-                    <span>Connected</span>
+                <div class="header-controls">
+                    <div class="theme-selector">
+                        <button id="themeToggle" class="theme-btn" title="Theme Settings">
+                            <i class="fas fa-palette"></i>
+                        </button>
+                        <div class="theme-dropdown" id="themeDropdown">
+                            <div class="theme-controls">
+                                <div class="dark-mode-toggle">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="darkModeToggle">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                    <span class="toggle-label">Dark Mode</span>
+                                </div>
+                            </div>
+                            
+                            <div class="theme-section">
+                                <div class="theme-section-title">Accent Colors</div>
+                                <div class="color-options">
+                                    <div class="color-option" data-color="blue">
+                                        <div class="color-preview" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);"></div>
+                                        <span>Blue</span>
+                                    </div>
+                                    <div class="color-option" data-color="purple">
+                                        <div class="color-preview" style="background: linear-gradient(135deg, #8b5cf6, #a855f7);"></div>
+                                        <span>Purple</span>
+                                    </div>
+                                    <div class="color-option" data-color="green">
+                                        <div class="color-preview" style="background: linear-gradient(135deg, #059669, #10b981);"></div>
+                                        <span>Green</span>
+                                    </div>
+                                    <div class="color-option" data-color="orange">
+                                        <div class="color-preview" style="background: linear-gradient(135deg, #f97316, #fb923c);"></div>
+                                        <span>Orange</span>
+                                    </div>
+                                    <div class="color-option" data-color="cyan">
+                                        <div class="color-preview" style="background: linear-gradient(135deg, #0ea5e9, #06b6d4);"></div>
+                                        <span>Cyan</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="connection-status" id="connectionStatus">
+                        <div class="status-dot"></div>
+                        <span>Connected</span>
+                    </div>
                 </div>
             </div>
         </header>
@@ -260,55 +305,59 @@
                     </div>
 
                     <div class="note-selector">
-                        <div class="notes-grid">
-                            <label class="note-option">
-                                <input type="checkbox" value="C" data-key="C">
-                                <div class="note-btn white">C</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="C#" data-key="C#">
-                                <div class="note-btn black">C#</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="D" data-key="D">
-                                <div class="note-btn white">D</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="D#" data-key="D#">
-                                <div class="note-btn black">D#</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="E" data-key="E">
-                                <div class="note-btn white">E</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="F" data-key="F">
-                                <div class="note-btn white">F</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="F#" data-key="F#">
-                                <div class="note-btn black">F#</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="G" data-key="G">
-                                <div class="note-btn white">G</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="G#" data-key="G#">
-                                <div class="note-btn black">G#</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="A" data-key="A">
-                                <div class="note-btn white">A</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="A#" data-key="A#">
-                                <div class="note-btn black">A#</div>
-                            </label>
-                            <label class="note-option">
-                                <input type="checkbox" value="B" data-key="B">
-                                <div class="note-btn white">B</div>
-                            </label>
+                        <div class="notes-grid-container">
+                            <div class="notes-row">
+                                <label class="note-option">
+                                    <input type="checkbox" value="C" data-key="C">
+                                    <div class="note-btn white">C</div>
+                                </label>
+                                <label class="note-option">
+                                    <input type="checkbox" value="C#" data-key="C#">
+                                    <div class="note-btn black">C#</div>
+                                </label>
+                                <label class="note-option">
+                                    <input type="checkbox" value="D" data-key="D">
+                                    <div class="note-btn white">D</div>
+                                </label>
+                                <label class="note-option">
+                                    <input type="checkbox" value="D#" data-key="D#">
+                                    <div class="note-btn black">D#</div>
+                                </label>
+                                <label class="note-option">
+                                    <input type="checkbox" value="E" data-key="E">
+                                    <div class="note-btn white">E</div>
+                                </label>
+                                <label class="note-option">
+                                    <input type="checkbox" value="F" data-key="F">
+                                    <div class="note-btn white">F</div>
+                                </label>
+                            </div>
+                            <div class="notes-row">
+                                <label class="note-option">
+                                    <input type="checkbox" value="F#" data-key="F#">
+                                    <div class="note-btn black">F#</div>
+                                </label>
+                                <label class="note-option">
+                                    <input type="checkbox" value="G" data-key="G">
+                                    <div class="note-btn white">G</div>
+                                </label>
+                                <label class="note-option">
+                                    <input type="checkbox" value="G#" data-key="G#">
+                                    <div class="note-btn black">G#</div>
+                                </label>
+                                <label class="note-option">
+                                    <input type="checkbox" value="A" data-key="A">
+                                    <div class="note-btn white">A</div>
+                                </label>
+                                <label class="note-option">
+                                    <input type="checkbox" value="A#" data-key="A#">
+                                    <div class="note-btn black">A#</div>
+                                </label>
+                                <label class="note-option">
+                                    <input type="checkbox" value="B" data-key="B">
+                                    <div class="note-btn white">B</div>
+                                </label>
+                            </div>
                         </div>
 
                         <div class="result-section">

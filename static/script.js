@@ -1,6 +1,126 @@
 // Initialize Socket.IO connection
 const socket = io();
 
+// Theme Management
+class ThemeManager {
+    constructor() {
+        this.isDark = localStorage.getItem('harmony-dark-mode') === 'true';
+        this.currentColor = localStorage.getItem('harmony-color') || 'blue';
+        this.init();
+    }
+
+    init() {
+        this.applyTheme();
+        this.setupEventListeners();
+        this.updateUI();
+    }
+
+    setupEventListeners() {
+        const themeToggle = document.getElementById('themeToggle');
+        const themeDropdown = document.getElementById('themeDropdown');
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const colorOptions = document.querySelectorAll('.color-option');
+
+        // Toggle dropdown
+        themeToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            themeDropdown.classList.toggle('show');
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!themeDropdown.contains(e.target) && !themeToggle.contains(e.target)) {
+                themeDropdown.classList.remove('show');
+            }
+        });
+
+        // Dark mode toggle
+        darkModeToggle.addEventListener('change', (e) => {
+            this.isDark = e.target.checked;
+            this.applyTheme();
+            this.saveSettings();
+            this.showThemeNotification(this.isDark ? 'Dark Mode' : 'Light Mode');
+        });
+
+        // Color selection
+        colorOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                this.currentColor = option.dataset.color;
+                this.applyTheme();
+                this.updateUI();
+                this.saveSettings();
+                const colorName = option.querySelector('span').textContent;
+                this.showThemeNotification(`${colorName} theme`);
+                themeDropdown.classList.remove('show');
+            });
+        });
+    }
+
+    applyTheme() {
+        const themeToggle = document.getElementById('themeToggle');
+        themeToggle.classList.add('changing');
+
+        // Apply theme and color
+        document.documentElement.setAttribute('data-theme', this.isDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-color', this.currentColor);
+
+        // Add smooth transition effect
+        document.body.style.transition = 'all 0.3s ease';
+        setTimeout(() => {
+            document.body.style.transition = '';
+            themeToggle.classList.remove('changing');
+        }, 600);
+    }
+
+    updateUI() {
+        // Update dark mode toggle
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        darkModeToggle.checked = this.isDark;
+
+        // Update active color
+        const colorOptions = document.querySelectorAll('.color-option');
+        colorOptions.forEach(option => {
+            option.classList.toggle('active', option.dataset.color === this.currentColor);
+        });
+    }
+
+    saveSettings() {
+        localStorage.setItem('harmony-dark-mode', this.isDark);
+        localStorage.setItem('harmony-color', this.currentColor);
+    }
+
+    updateActiveTheme() {
+        const themeOptions = document.querySelectorAll('.theme-option');
+        themeOptions.forEach(option => {
+            option.classList.toggle('active', option.dataset.theme === this.currentTheme);
+        });
+    }
+
+    showThemeNotification(themeName) {
+        // Create notification element
+        const notification = document.createElement('div');
+        notification.className = 'theme-notification';
+        notification.innerHTML = `
+            <i class="fas fa-palette"></i>
+            <span>Switched to ${themeName} theme</span>
+        `;
+
+        document.body.appendChild(notification);
+
+        // Show notification
+        setTimeout(() => notification.classList.add('show'), 100);
+
+        // Hide and remove notification
+        setTimeout(() => {
+            notification.classList.remove('show');
+            setTimeout(() => document.body.removeChild(notification), 300);
+        }, 2000);
+    }
+}
+
+// Initialize theme manager
+const themeManager = new ThemeManager();
+
 // DOM elements
 const fileInput = document.getElementById('fileInput');
 const uploadArea = document.getElementById('uploadArea');
@@ -1333,7 +1453,7 @@ function highlightPianoKeys(keys) {
     // Highlight the chord keys
     keysWithOctaves.forEach((key, index) => {
         let keyElement = document.querySelector(`.learn-piano [data-note="${key}"]`);
-        
+
         if (keyElement) {
             keyElement.classList.add('highlighted');
             if (index === 0) {
@@ -1351,35 +1471,35 @@ function highlightPianoKeys(keys) {
 function mapChordNotesToOctaves(keys) {
     const keysWithOctaves = [];
     let currentOctave = 4;
-    
+
     for (let i = 0; i < keys.length; i++) {
         const currentNote = keys[i];
         const currentNoteIndex = noteNames.indexOf(currentNote);
-        
+
         if (i > 0) {
             const previousNote = keys[i - 1];
             const previousNoteIndex = noteNames.indexOf(previousNote);
-            
+
             // If current note index is less than previous, we've wrapped around to next octave
             if (currentNoteIndex <= previousNoteIndex) {
                 currentOctave++;
             }
         }
-        
+
         // Check if this octave exists on the piano, fallback if needed
         const targetNote = `${currentNote}${currentOctave}`;
         const keyElement = document.querySelector(`.learn-piano [data-note="${targetNote}"]`);
-        
+
         if (keyElement) {
             keysWithOctaves.push(targetNote);
         } else {
             // Fallback to available octave
-            const fallbackNote = document.querySelector(`.learn-piano [data-note="${currentNote}4"]`) ? 
+            const fallbackNote = document.querySelector(`.learn-piano [data-note="${currentNote}4"]`) ?
                 `${currentNote}4` : `${currentNote}5`;
             keysWithOctaves.push(fallbackNote);
         }
     }
-    
+
     return keysWithOctaves;
 }
 
@@ -1765,10 +1885,10 @@ testPianoKeys.forEach(key => {
 
         const noteKey = key.dataset.key; // e.g., "C", "D#", etc.
         const noteName = key.dataset.note; // e.g., "C4", "D#5", etc.
-        
+
         // Check if this exact key is already selected
         const isThisKeySelected = key.classList.contains('selected');
-        
+
         if (isThisKeySelected) {
             // If clicking the same exact key, toggle it off
             testState.selectedNotes.delete(noteKey);
@@ -1780,7 +1900,7 @@ testPianoKeys.forEach(key => {
                     otherKey.classList.remove('selected');
                 }
             });
-            
+
             // Add the new selection
             testState.selectedNotes.add(noteKey);
             key.classList.add('selected');
@@ -1947,7 +2067,7 @@ function showQuestion() {
 
     testPianoKeys.forEach(key => key.classList.remove('selected', 'correct', 'incorrect'));
     optionButtons.forEach(btn => btn.classList.remove('selected', 'correct', 'incorrect'));
-    
+
     // Clear any previous visual note highlighting
     document.querySelectorAll('.visual-note').forEach(note => {
         note.classList.remove('correct-note');
@@ -2002,10 +2122,10 @@ function submitAnswer() {
 
         // Get the keys that were actually selected by the user
         const selectedKeys = Array.from(testPianoKeys).filter(key => key.classList.contains('selected'));
-        
+
         // For each correct note that wasn't selected, find the nearest octave to highlight
         const correctNotesToHighlight = new Set();
-        
+
         // First, mark the user's selected keys as correct or incorrect
         selectedKeys.forEach(key => {
             const noteKey = key.dataset.key;
@@ -2016,15 +2136,15 @@ function submitAnswer() {
                 key.classList.add('incorrect');
             }
         });
-        
+
         // For any correct notes that the user didn't select, highlight the nearest octave
         correct.forEach(noteKey => {
             if (!correctNotesToHighlight.has(noteKey)) {
                 // Find the nearest octave of this note (prefer lower octaves)
                 const nearestKey = document.querySelector(`.test-piano [data-key="${noteKey}"][data-note="${noteKey}4"]`) ||
-                                 document.querySelector(`.test-piano [data-key="${noteKey}"][data-note="${noteKey}5"]`) ||
-                                 document.querySelector(`.test-piano [data-key="${noteKey}"]`);
-                
+                    document.querySelector(`.test-piano [data-key="${noteKey}"][data-note="${noteKey}5"]`) ||
+                    document.querySelector(`.test-piano [data-key="${noteKey}"]`);
+
                 if (nearestKey) {
                     nearestKey.classList.add('correct');
                 }
@@ -2038,15 +2158,15 @@ function submitAnswer() {
             if (index === question.correctIndex) btn.classList.add('correct');
             else if (index === testState.selectedOption) btn.classList.add('incorrect');
         });
-        
+
         // For keys-to-chord mode, highlight the correct notes in the visual display when wrong
         if (!isCorrect) {
             // Get the correct chord notes
             const correctChordNotes = getChordKeys(
-                question.correctChord.match(/^([A-G]#?)/)[1], 
+                question.correctChord.match(/^([A-G]#?)/)[1],
                 question.correctChord.replace(/^[A-G]#?/, '')
             );
-            
+
             if (correctChordNotes) {
                 // Highlight the visual notes that correspond to the correct chord
                 const visualNotes = document.querySelectorAll('.visual-note');
@@ -2246,11 +2366,11 @@ updateTestModeDescription();
 resetTest();
 
 // Debug function to test piano key highlighting
-window.testPianoHighlight = function() {
+window.testPianoHighlight = function () {
     console.log('Testing piano key highlighting...');
     const keys = document.querySelectorAll('.test-piano .key');
     console.log('Found', keys.length, 'keys');
-    
+
     keys.forEach((key, index) => {
         if (index < 3) {
             key.classList.add('correct');
@@ -2295,7 +2415,7 @@ let fsmNetwork = null;
 function initParserInterface() {
     const parseFsmBtn = document.getElementById('parseFsmBtn');
     const parserStatus = document.getElementById('parserStatus');
-    
+
     if (parseFsmBtn) {
         parseFsmBtn.addEventListener('click', parseFsmFile);
     }
@@ -2305,23 +2425,23 @@ async function parseFsmFile() {
     const parseFsmBtn = document.getElementById('parseFsmBtn');
     const parserStatus = document.getElementById('parserStatus');
     const statusText = parserStatus.querySelector('.status-text');
-    
+
     // Update UI to loading state
     parseFsmBtn.disabled = true;
     parserStatus.className = 'parser-status loading';
     statusText.textContent = 'Parsing FSM file...';
-    
+
     try {
         const response = await fetch('/parse_fsm');
         const data = await response.json();
-        
+
         if (data.success) {
             fsmData = data;
-            
+
             // Update status
             parserStatus.className = 'parser-status success';
             statusText.textContent = 'FSM parsed successfully';
-            
+
             // Display results
             displayGrammar(JSON.parse(data.grammar));
             displayParsingTable(JSON.parse(data.parsing_table));
@@ -2329,16 +2449,16 @@ async function parseFsmFile() {
             displayFsmVisualization(data.analysis.visualization_data);
             displayParseTree(data.parse_tree);
             displayTokens(data.tokens);
-            
+
         } else {
             throw new Error(data.error || 'Unknown parsing error');
         }
-        
+
     } catch (error) {
         console.error('FSM parsing error:', error);
         parserStatus.className = 'parser-status error';
         statusText.textContent = `Error: ${error.message}`;
-        
+
         // Clear displays
         clearParserDisplays();
     } finally {
@@ -2348,26 +2468,26 @@ async function parseFsmFile() {
 
 function displayGrammar(grammar) {
     const container = document.getElementById('grammarDisplay');
-    
+
     // Display grammar rules format
     let tableHtml = '<table><thead><tr><th>Non-Terminal</th><th>Production Rules</th></tr></thead><tbody>';
-    
+
     Object.entries(grammar).forEach(([nonTerminal, productions]) => {
         const productionStr = Array.isArray(productions) ? productions.join(' | ') : productions;
         tableHtml += `<tr><td><strong>${nonTerminal}</strong></td><td>${productionStr}</td></tr>`;
     });
-    
+
     tableHtml += '</tbody></table>';
     container.innerHTML = tableHtml;
 }
 
 function displayParsingTable(parsingTable) {
     const container = document.getElementById('parsingTableDisplay');
-    
+
     // Handle LL(1) parsing table format
     const nonTerminals = new Set();
     const terminals = new Set();
-    
+
     Object.keys(parsingTable).forEach(key => {
         const [nt, t] = key.split(',');
         if (nt && t) {
@@ -2375,22 +2495,22 @@ function displayParsingTable(parsingTable) {
             terminals.add(t);
         }
     });
-    
+
     const ntArray = Array.from(nonTerminals).sort();
     const tArray = Array.from(terminals).sort();
-    
+
     if (ntArray.length === 0 || tArray.length === 0) {
         container.innerHTML = '<div class="empty-message"><i class="fas fa-exclamation-triangle"></i><p>Invalid parsing table format</p></div>';
         return;
     }
-    
+
     // Create LL(1) parsing table
     let tableHtml = '<table><thead><tr><th>Non-Terminal</th>';
     tArray.forEach(terminal => {
         tableHtml += `<th>${terminal}</th>`;
     });
     tableHtml += '</tr></thead><tbody>';
-    
+
     ntArray.forEach(nt => {
         tableHtml += `<tr><td><strong>${nt}</strong></td>`;
         tArray.forEach(terminal => {
@@ -2405,14 +2525,14 @@ function displayParsingTable(parsingTable) {
         });
         tableHtml += '</tr>';
     });
-    
+
     tableHtml += '</tbody></table>';
     container.innerHTML = tableHtml;
 }
 
 function displayFirstFollowSets(firstFollow) {
     const container = document.getElementById('firstFollowDisplay');
-    
+
     let html = '<div class="set-section"><h4>FIRST Sets</h4>';
     Object.entries(firstFollow.FIRST).forEach(([symbol, set]) => {
         html += `<div class="set-item">
@@ -2424,7 +2544,7 @@ function displayFirstFollowSets(firstFollow) {
         html += '</div></div>';
     });
     html += '</div>';
-    
+
     html += '<div class="set-section"><h4>FOLLOW Sets</h4>';
     Object.entries(firstFollow.FOLLOW).forEach(([symbol, set]) => {
         html += `<div class="set-item">
@@ -2436,18 +2556,18 @@ function displayFirstFollowSets(firstFollow) {
         html += '</div></div>';
     });
     html += '</div>';
-    
+
     container.innerHTML = html;
 }
 
 function displayFsmVisualization(visualizationData) {
     const container = document.getElementById('fsmVisualization');
-    
+
     if (!visualizationData || !visualizationData.nodes) {
         container.innerHTML = '<div class="empty-message"><i class="fas fa-project-diagram"></i><p>No visualization data available</p></div>';
         return;
     }
-    
+
     // Prepare nodes for vis.js
     const nodes = visualizationData.nodes.map(node => ({
         id: node.id,
@@ -2469,7 +2589,7 @@ function displayFsmVisualization(visualizationData) {
         margin: 10,
         borderWidth: 2
     }));
-    
+
     // Prepare edges for vis.js
     const edges = visualizationData.edges.map(edge => ({
         from: edge.from,
@@ -2495,7 +2615,7 @@ function displayFsmVisualization(visualizationData) {
             roundness: 0.2
         }
     }));
-    
+
     // Create network
     const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
     const options = {
@@ -2529,13 +2649,13 @@ function displayFsmVisualization(visualizationData) {
             shadow: true
         }
     };
-    
+
     // Clear container and create network
     container.innerHTML = '';
     fsmNetwork = new vis.Network(container, data, options);
-    
+
     // Add click handler for nodes
-    fsmNetwork.on('click', function(params) {
+    fsmNetwork.on('click', function (params) {
         if (params.nodes.length > 0) {
             const nodeId = params.nodes[0];
             const node = visualizationData.nodes.find(n => n.id === nodeId);
@@ -2549,21 +2669,21 @@ function displayFsmVisualization(visualizationData) {
 
 function displayParseTree(parseTree) {
     const container = document.getElementById('parseTreeDisplay');
-    
+
     if (!parseTree) {
         container.innerHTML = '<div class="empty-message"><i class="fas fa-sitemap"></i><p>No parse tree available</p></div>';
         return;
     }
-    
+
     function renderNode(node, depth = 0) {
         const indent = '  '.repeat(depth);
-        const nodeClass = node.type === 'EPSILON' ? 'epsilon' : 
-                         ['DIGIT', 'KEY', 'ACCENT', 'CHORD_TYPE', 'SPACE', 'DOT', 'NEWLINE', 'START'].includes(node.type) ? 'terminal' : 'non-terminal';
-        
+        const nodeClass = node.type === 'EPSILON' ? 'epsilon' :
+            ['DIGIT', 'KEY', 'ACCENT', 'CHORD_TYPE', 'SPACE', 'DOT', 'NEWLINE', 'START'].includes(node.type) ? 'terminal' : 'non-terminal';
+
         let html = `<div class="tree-node ${nodeClass}" style="margin-left: ${depth * 20}px">
             ${indent}${node.type}: "${node.value}"
         </div>`;
-        
+
         if (node.children && node.children.length > 0) {
             html += '<div class="tree-children">';
             node.children.forEach(child => {
@@ -2571,34 +2691,34 @@ function displayParseTree(parseTree) {
             });
             html += '</div>';
         }
-        
+
         return html;
     }
-    
+
     container.innerHTML = renderNode(parseTree);
 }
 
 function displayTokens(tokens) {
     const container = document.getElementById('tokensDisplay');
-    
+
     if (!tokens || tokens.length === 0) {
         container.innerHTML = '<div class="empty-message"><i class="fas fa-tags"></i><p>No tokens available</p></div>';
         return;
     }
-    
+
     let html = '';
     tokens.forEach(token => {
-        const displayValue = token.value === '\n' ? '\\n' : 
-                           token.value === ' ' ? '␣' : 
-                           token.value || 'ε';
-        
+        const displayValue = token.value === '\n' ? '\\n' :
+            token.value === ' ' ? '␣' :
+                token.value || 'ε';
+
         html += `<div class="token-item">
             <span class="token-type">${token.type}</span>
             <span class="token-value">${displayValue}</span>
             <span class="token-position">(${token.line}:${token.column})</span>
         </div>`;
     });
-    
+
     container.innerHTML = html;
 }
 
@@ -2606,12 +2726,12 @@ function clearParserDisplays() {
     const displays = [
         'grammarDisplay',
         'parsingTableDisplay',
-        'firstFollowDisplay', 
+        'firstFollowDisplay',
         'fsmVisualization',
         'parseTreeDisplay',
         'tokensDisplay'
     ];
-    
+
     displays.forEach(id => {
         const element = document.getElementById(id);
         if (element) {
