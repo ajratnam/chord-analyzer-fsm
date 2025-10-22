@@ -1,868 +1,756 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Harmony - Music Chord Analyzer</title>
+    <title>ChordFlow - Advanced Music Analysis Studio</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/vis-network@latest/dist/vis-network.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script src="https://unpkg.com/soundfont-player@0.12.0/dist/soundfont-player.js"></script>
 </head>
-
 <body>
-    <div class="app-container">
-        <header class="header">
-            <div class="header-content">
-                <div class="brand">
-                    <div class="brand-icon">
-                        <i class="fas fa-music"></i>
+    <!-- Animated Background -->
+    <div class="animated-bg">
+        <div class="wave wave1"></div>
+        <div class="wave wave2"></div>
+        <div class="wave wave3"></div>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="app-wrapper">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-waveform-lines"></i>
                     </div>
-                    <div class="brand-text">
-                        <h1>Harmony</h1>
-                        <span>Music Chord Analyzer</span>
+                    <div class="logo-text">
+                        <h1>ChordFlow</h1>
+                        <span>Music Studio</span>
                     </div>
                 </div>
+                
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
 
-                <div class="header-controls">
-                    <div class="theme-selector">
-                        <button id="themeToggle" class="theme-btn" title="Theme Settings">
-                            <i class="fas fa-palette"></i>
-                        </button>
-                        <div class="theme-dropdown" id="themeDropdown">
-                            <div class="theme-controls">
-                                <div class="dark-mode-toggle">
-                                    <label class="toggle-switch">
-                                        <input type="checkbox" id="darkModeToggle">
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                    <span class="toggle-label">Dark Mode</span>
-                                </div>
-                            </div>
-                            
-                            <div class="theme-section">
-                                <div class="theme-section-title">Accent Colors</div>
-                                <div class="color-options">
-                                    <div class="color-option" data-color="blue">
-                                        <div class="color-preview" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);"></div>
-                                        <span>Blue</span>
-                                    </div>
-                                    <div class="color-option" data-color="purple">
-                                        <div class="color-preview" style="background: linear-gradient(135deg, #8b5cf6, #a855f7);"></div>
-                                        <span>Purple</span>
-                                    </div>
-                                    <div class="color-option" data-color="green">
-                                        <div class="color-preview" style="background: linear-gradient(135deg, #059669, #10b981);"></div>
-                                        <span>Green</span>
-                                    </div>
-                                    <div class="color-option" data-color="orange">
-                                        <div class="color-preview" style="background: linear-gradient(135deg, #f97316, #fb923c);"></div>
-                                        <span>Orange</span>
-                                    </div>
-                                    <div class="color-option" data-color="cyan">
-                                        <div class="color-preview" style="background: linear-gradient(135deg, #0ea5e9, #06b6d4);"></div>
-                                        <span>Cyan</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Analysis</div>
+                    <button class="nav-item active" data-view="studio">
+                        <i class="fas fa-play-circle"></i>
+                        <span>Studio</span>
+                        <div class="nav-indicator"></div>
+                    </button>
+
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Learning</div>
+                    <button class="nav-item" data-view="theory">
+                        <i class="fas fa-graduation-cap"></i>
+                        <span>Music Theory</span>
+                        <div class="nav-indicator"></div>
+                    </button>
+                    <button class="nav-item" data-view="practice">
+                        <i class="fas fa-dumbbell"></i>
+                        <span>Practice Mode</span>
+                        <div class="nav-indicator"></div>
+                    </button>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Advanced</div>
+                    <button class="nav-item" data-view="fsm">
+                        <i class="fas fa-project-diagram"></i>
+                        <span>FSM Parser</span>
+                        <div class="nav-indicator"></div>
+                    </button>
+                    <button class="nav-item" data-view="settings">
+                        <i class="fas fa-cog"></i>
+                        <span>Settings</span>
+                        <div class="nav-indicator"></div>
+                    </button>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="connection-widget">
                     <div class="connection-status" id="connectionStatus">
-                        <div class="status-dot"></div>
+                        <div class="status-indicator"></div>
                         <span>Connected</span>
                     </div>
                 </div>
             </div>
-        </header>
+        </aside>
 
-        <nav class="navigation">
-            <div class="nav-container">
-                <button class="nav-tab active" data-tab="analyze">
-                    <i class="fas fa-play-circle"></i>
-                    <span>Analyze</span>
-                </button>
-                <button class="nav-tab" data-tab="learn">
-                    <i class="fas fa-graduation-cap"></i>
-                    <span>Learn</span>
-                </button>
-                <button class="nav-tab" data-tab="test">
-                    <i class="fas fa-gamepad"></i>
-                    <span>Test</span>
-                </button>
-                <button class="nav-tab" data-tab="parser">
-                    <i class="fas fa-code"></i>
-                    <span>FSM Parser</span>
-                </button>
-            </div>
-        </nav>
-
-        <div class="tab-content active" id="analyze-tab">
-            <div class="main-grid">
-                <div class="card upload-card">
-                    <div class="card-header">
-                        <i class="fas fa-upload"></i>
-                        <div>
-                            <h3>Upload MIDI File</h3>
-                            <p>Choose a MIDI file to analyze its chord progression</p>
-                        </div>
-                    </div>
-
-                    <div class="upload-area" id="uploadArea">
-                        <input type="file" id="fileInput" accept=".mid,.midi" style="display: none;">
-                        <div class="upload-content">
-                            <div class="upload-icon">
-                                <i class="fas fa-file-audio"></i>
-                            </div>
-                            <h4>Drop your MIDI file here</h4>
-                            <p>or click to browse</p>
-                            <div class="supported-formats">
-                                <span>.mid</span>
-                                <span>.midi</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="player" id="fileControls" style="display: none;">
-                        <div class="track-info">
-                            <div class="track-name" id="fileName"></div>
-                            <div class="track-duration" id="fileDuration"></div>
-                        </div>
-
-                        <div class="player-controls">
-                            <div class="progress-section">
-                                <span class="time-display" id="currentTime">0:00</span>
-                                <div class="progress-bar" id="progressSlider">
-                                    <div class="progress-fill" id="progressFill"></div>
-                                    <div class="progress-thumb" id="progressThumb"></div>
-                                </div>
-                                <span class="time-display" id="totalTime">0:00</span>
-                            </div>
-
-                            <div class="control-buttons">
-                                <button id="playBtn" class="btn btn-primary">
-                                    <i class="fas fa-play"></i>
-                                </button>
-                                <button id="stopBtn" class="btn btn-primary" style="display: none;">
-                                    <i class="fas fa-play"></i>
-                                </button>
-                                <button id="restartBtn" class="btn btn-secondary" style="display: none;">
-                                    <i class="fas fa-redo"></i>
-                                </button>
-                            </div>
-                        </div>
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <h2 class="view-title" id="viewTitle">Music Studio</h2>
+                    <div class="breadcrumb">
+                        <span>ChordFlow</span>
+                        <i class="fas fa-chevron-right"></i>
+                        <span id="currentView">Studio</span>
                     </div>
                 </div>
 
-                <div class="card piano-card">
-                    <div class="card-header">
-                        <i class="fas fa-keyboard"></i>
-                        <div>
-                            <h3>Virtual Piano</h3>
-                            <p>Play notes using your mouse, keyboard, or MIDI device</p>
+                <div class="top-bar-right">
+                    <div class="theme-controls">
+                        <button class="theme-btn" id="themeBtn" title="Toggle Theme">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                        
+                        <div class="color-picker">
+                            <button class="color-btn" id="colorBtn" title="Choose Color">
+                                <div class="color-preview"></div>
+                            </button>
+                            <div class="color-palette" id="colorPalette">
+                                <div class="color-option" data-color="blue" style="background: #3b82f6;"></div>
+                                <div class="color-option" data-color="purple" style="background: #8b5cf6;"></div>
+                                <div class="color-option" data-color="green" style="background: #10b981;"></div>
+                                <div class="color-option" data-color="orange" style="background: #f59e0b;"></div>
+                                <div class="color-option" data-color="pink" style="background: #ec4899;"></div>
+                                <div class="color-option" data-color="cyan" style="background: #06b6d4;"></div>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="midi-status" id="midiStatus">
-                        <div class="midi-info">
-                            <span class="midi-indicator" id="midiIndicator">
-                                <i class="fas fa-circle"></i>
-                            </span>
-                            <span id="midiStatusText">Checking MIDI devices...</span>
-                        </div>
-                        <button id="midiConnectBtn" class="btn btn-small" style="display: none;">
-                            <i class="fas fa-plug"></i>
-                            Connect MIDI
+                    <div class="user-menu">
+                        <button class="user-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user"></i>
+                            </div>
                         </button>
                     </div>
+                </div>
+            </header>
 
-                    <div class="piano-container">
-                        <div class="piano">
-                            <div class="key white" data-note="C4">
-                                <span class="note-label">C</span>
-                                <span class="key-binding">A</span>
+            <!-- Content Views -->
+            <div class="content-container">
+                <!-- Studio View -->
+                <div class="view active" id="studio-view">
+                    <div class="studio-layout">
+                        <!-- File Upload Section -->
+                        <section class="upload-section">
+                            <div class="glass-card">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-cloud-upload-alt"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Import MIDI File</h3>
+                                        <p>Drag & drop or browse to analyze your music</p>
+                                    </div>
+                                </div>
+
+                                <div class="upload-zone" id="uploadZone">
+                                    <input type="file" id="fileInput" accept=".mid,.midi" hidden>
+                                    <div class="upload-content">
+                                        <div class="upload-visual">
+                                            <div class="upload-circle">
+                                                <i class="fas fa-music"></i>
+                                            </div>
+                                            <div class="upload-animation"></div>
+                                        </div>
+                                        <h4>Drop MIDI files here</h4>
+                                        <p>or <button class="browse-btn">browse files</button></p>
+                                        <div class="file-types">
+                                            <span>.mid</span>
+                                            <span>.midi</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Player Controls -->
+                                <div class="player-section" id="playerSection" style="display: none;">
+                                    <div class="track-info">
+                                        <div class="track-details">
+                                            <h4 id="trackName">No file loaded</h4>
+                                            <span id="trackDuration">0:00</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="player-controls">
+                                        <div class="control-buttons">
+                                            <button class="control-btn primary" id="playPauseBtn">
+                                                <i class="fas fa-play"></i>
+                                            </button>
+                                            <button class="control-btn" id="resetBtn" style="display: none;">
+                                                <i class="fas fa-redo"></i>
+                                            </button>
+                                        </div>
+
+                                        <div class="progress-container">
+                                            <span class="time-current" id="currentTime">0:00</span>
+                                            <div class="progress-track" id="progressTrack">
+                                                <div class="progress-fill" id="progressFill"></div>
+                                                <div class="progress-handle" id="progressHandle"></div>
+                                            </div>
+                                            <span class="time-total" id="totalTime">0:00</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="key white" data-note="D4">
-                                <span class="note-label">D</span>
-                                <span class="key-binding">S</span>
+                        </section>
+
+                        <!-- Piano & Detection Section -->
+                        <section class="piano-section">
+                            <div class="glass-card">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-piano"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Virtual Piano</h3>
+                                        <p>Play notes with mouse, keyboard, or MIDI device</p>
+                                    </div>
+                                    <div class="header-actions">
+                                        <button class="action-btn" id="volumeBtn">
+                                            <i class="fas fa-volume-up"></i>
+                                        </button>
+                                        <div class="volume-slider-container">
+                                            <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="80">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="piano-container">
+                                    <div class="piano-keyboard" id="pianoKeyboard">
+                                        <!-- White Keys -->
+                                        <div class="piano-key white" data-note="C4" data-key="a">
+                                            <span class="key-label">C</span>
+                                            <span class="key-bind">A</span>
+                                        </div>
+                                        <div class="piano-key white" data-note="D4" data-key="s">
+                                            <span class="key-label">D</span>
+                                            <span class="key-bind">S</span>
+                                        </div>
+                                        <div class="piano-key white" data-note="E4" data-key="d">
+                                            <span class="key-label">E</span>
+                                            <span class="key-bind">D</span>
+                                        </div>
+                                        <div class="piano-key white" data-note="F4" data-key="f">
+                                            <span class="key-label">F</span>
+                                            <span class="key-bind">F</span>
+                                        </div>
+                                        <div class="piano-key white" data-note="G4" data-key="g">
+                                            <span class="key-label">G</span>
+                                            <span class="key-bind">G</span>
+                                        </div>
+                                        <div class="piano-key white" data-note="A4" data-key="h">
+                                            <span class="key-label">A</span>
+                                            <span class="key-bind">H</span>
+                                        </div>
+                                        <div class="piano-key white" data-note="B4" data-key="j">
+                                            <span class="key-label">B</span>
+                                            <span class="key-bind">J</span>
+                                        </div>
+
+                                        <!-- Black Keys -->
+                                        <div class="piano-key black" data-note="C#4" data-key="w">
+                                            <span class="key-label">C#</span>
+                                            <span class="key-bind">W</span>
+                                        </div>
+                                        <div class="piano-key black" data-note="D#4" data-key="e">
+                                            <span class="key-label">D#</span>
+                                            <span class="key-bind">E</span>
+                                        </div>
+                                        <div class="piano-key black" data-note="F#4" data-key="t">
+                                            <span class="key-label">F#</span>
+                                            <span class="key-bind">T</span>
+                                        </div>
+                                        <div class="piano-key black" data-note="G#4" data-key="y">
+                                            <span class="key-label">G#</span>
+                                            <span class="key-bind">Y</span>
+                                        </div>
+                                        <div class="piano-key black" data-note="A#4" data-key="u">
+                                            <span class="key-label">A#</span>
+                                            <span class="key-bind">U</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="piano-info">
+                                        <div class="info-group">
+                                            <span class="info-label">Last Note:</span>
+                                            <span class="info-value" id="lastPlayedNote">None</span>
+                                        </div>
+                                        <div class="info-group">
+                                            <span class="info-label">MIDI Status:</span>
+                                            <span class="info-value" id="midiStatus">Checking...</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="key white" data-note="E4">
-                                <span class="note-label">E</span>
-                                <span class="key-binding">D</span>
+                        </section>
+
+                        <!-- Chord Detection Section -->
+                        <section class="detection-section">
+                            <div class="glass-card">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-brain"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Chord Detection</h3>
+                                        <p>Real-time chord analysis and progression tracking</p>
+                                    </div>
+                                    <div class="header-actions">
+                                        <button class="action-btn" id="clearHistoryBtn">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="detection-content">
+                                    <div class="current-chord-display">
+                                        <div class="chord-visualization">
+                                            <div class="chord-circle">
+                                                <div class="chord-name" id="currentChordName">No Chord</div>
+                                                <div class="chord-type" id="currentChordType"></div>
+                                            </div>
+                                            <div class="chord-notes" id="currentChordNotes"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="chord-history-section">
+                                        <div class="history-header">
+                                            <h4>Chord Progression</h4>
+                                            <span class="chord-counter" id="chordCounter">0 chords detected</span>
+                                        </div>
+                                        <div class="chord-timeline" id="chordTimeline">
+                                            <div class="timeline-empty">
+                                                <i class="fas fa-music"></i>
+                                                <p>Play some notes to see chord progression</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="key white" data-note="F4">
-                                <span class="note-label">F</span>
-                                <span class="key-binding">F</span>
-                            </div>
-                            <div class="key white" data-note="G4">
-                                <span class="note-label">G</span>
-                                <span class="key-binding">G</span>
-                            </div>
-                            <div class="key white" data-note="A4">
-                                <span class="note-label">A</span>
-                                <span class="key-binding">H</span>
-                            </div>
-                            <div class="key white" data-note="B4">
-                                <span class="note-label">B</span>
-                                <span class="key-binding">J</span>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Music Theory View -->
+                <div class="view" id="theory-view">
+                    <div class="theory-layout">
+                        <div class="theory-grid">
+                            <!-- Notes to Chord -->
+                            <div class="glass-card">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-search"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Notes → Chord</h3>
+                                        <p>Select notes to identify the chord</p>
+                                    </div>
+                                </div>
+                                <div class="note-selector">
+                                    <div class="chromatic-circle">
+                                        <div class="note-btn" data-note="C">C</div>
+                                        <div class="note-btn" data-note="C#">C#</div>
+                                        <div class="note-btn" data-note="D">D</div>
+                                        <div class="note-btn" data-note="D#">D#</div>
+                                        <div class="note-btn" data-note="E">E</div>
+                                        <div class="note-btn" data-note="F">F</div>
+                                        <div class="note-btn" data-note="F#">F#</div>
+                                        <div class="note-btn" data-note="G">G</div>
+                                        <div class="note-btn" data-note="G#">G#</div>
+                                        <div class="note-btn" data-note="A">A</div>
+                                        <div class="note-btn" data-note="A#">A#</div>
+                                        <div class="note-btn" data-note="B">B</div>
+                                    </div>
+                                    <div class="chord-result">
+                                        <div class="result-label">Identified Chord:</div>
+                                        <div class="result-value" id="identifiedChord">Select notes above</div>
+                                    </div>
+                                </div>
                             </div>
 
-                            <div class="key black" data-note="C#4">
-                                <span class="note-label">C#</span>
-                                <span class="key-binding">W</span>
+                            <!-- Chord to Notes -->
+                            <div class="glass-card">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-list-ul"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Chord → Notes</h3>
+                                        <p>Build chords and see their notes</p>
+                                    </div>
+                                </div>
+                                <div class="chord-builder">
+                                    <div class="builder-controls">
+                                        <div class="control-group">
+                                            <label>Root Note</label>
+                                            <select id="rootNoteSelect" class="modern-select">
+                                                <option value="">Choose root</option>
+                                                <option value="C">C</option>
+                                                <option value="C#">C#</option>
+                                                <option value="D">D</option>
+                                                <option value="D#">D#</option>
+                                                <option value="E">E</option>
+                                                <option value="F">F</option>
+                                                <option value="F#">F#</option>
+                                                <option value="G">G</option>
+                                                <option value="G#">G#</option>
+                                                <option value="A">A</option>
+                                                <option value="A#">A#</option>
+                                                <option value="B">B</option>
+                                            </select>
+                                        </div>
+                                        <div class="control-group">
+                                            <label>Chord Quality</label>
+                                            <select id="chordQualitySelect" class="modern-select">
+                                                <option value="">Choose quality</option>
+                                                <option value="Mj">Major</option>
+                                                <option value="Mn">Minor</option>
+                                                <option value="Dom7">Dominant 7th</option>
+                                                <option value="Mj7">Major 7th</option>
+                                                <option value="Mn7">Minor 7th</option>
+                                                <option value="Aug">Augmented</option>
+                                                <option value="Dim">Diminished</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="chord-notes-display">
+                                        <div class="notes-label">Chord Notes:</div>
+                                        <div class="notes-list" id="chordNotesList">Select a chord above</div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="key black" data-note="D#4">
-                                <span class="note-label">D#</span>
-                                <span class="key-binding">E</span>
-                            </div>
-                            <div class="key black" data-note="F#4">
-                                <span class="note-label">F#</span>
-                                <span class="key-binding">T</span>
-                            </div>
-                            <div class="key black" data-note="G#4">
-                                <span class="note-label">G#</span>
-                                <span class="key-binding">Y</span>
-                            </div>
-                            <div class="key black" data-note="A#4">
-                                <span class="note-label">A#</span>
-                                <span class="key-binding">U</span>
-                            </div>
-                        </div>
 
-                        <div class="piano-info">
-                            <div class="info-item">
-                                <span>Last played:</span>
-                                <span class="last-note" id="lastNote">None</span>
-                            </div>
-                            <div class="info-item">
-                                <span id="soundFontStatus" class="soundfont-status">Loading SoundFont...</span>
-                            </div>
-                            <div class="info-item">
-                                <button id="muteBtn" class="btn btn-small" title="Mute/Unmute">
-                                    <i class="fas fa-volume-up"></i>
-                                </button>
-                                <input type="range" id="volumeSlider" min="0" max="100" value="100"
-                                    class="volume-slider">
-                                <span id="volumeValue">100%</span>
+                            <!-- Interactive Piano -->
+                            <div class="glass-card full-width">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-piano"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Interactive Piano</h3>
+                                        <p>Visualize chord notes on the piano</p>
+                                    </div>
+                                </div>
+                                <div class="theory-piano-container">
+                                    <div class="theory-piano" id="theoryPiano">
+                                        <!-- Extended piano for theory view -->
+                                        <div class="piano-octave">
+                                            <!-- C4 Octave -->
+                                            <div class="piano-key white" data-note="C4"><span>C</span></div>
+                                            <div class="piano-key white" data-note="D4"><span>D</span></div>
+                                            <div class="piano-key white" data-note="E4"><span>E</span></div>
+                                            <div class="piano-key white" data-note="F4"><span>F</span></div>
+                                            <div class="piano-key white" data-note="G4"><span>G</span></div>
+                                            <div class="piano-key white" data-note="A4"><span>A</span></div>
+                                            <div class="piano-key white" data-note="B4"><span>B</span></div>
+                                            
+                                            <div class="piano-key black" data-note="C#4"><span>C#</span></div>
+                                            <div class="piano-key black" data-note="D#4"><span>D#</span></div>
+                                            <div class="piano-key black" data-note="F#4"><span>F#</span></div>
+                                            <div class="piano-key black" data-note="G#4"><span>G#</span></div>
+                                            <div class="piano-key black" data-note="A#4"><span>A#</span></div>
+                                        </div>
+                                        <div class="piano-octave">
+                                            <!-- C5 Octave -->
+                                            <div class="piano-key white" data-note="C5"><span>C</span></div>
+                                            <div class="piano-key white" data-note="D5"><span>D</span></div>
+                                            <div class="piano-key white" data-note="E5"><span>E</span></div>
+                                            <div class="piano-key white" data-note="F5"><span>F</span></div>
+                                            <div class="piano-key white" data-note="G5"><span>G</span></div>
+                                            <div class="piano-key white" data-note="A5"><span>A</span></div>
+                                            <div class="piano-key white" data-note="B5"><span>B</span></div>
+                                            
+                                            <div class="piano-key black" data-note="C#5"><span>C#</span></div>
+                                            <div class="piano-key black" data-note="D#5"><span>D#</span></div>
+                                            <div class="piano-key black" data-note="F#5"><span>F#</span></div>
+                                            <div class="piano-key black" data-note="G#5"><span>G#</span></div>
+                                            <div class="piano-key black" data-note="A#5"><span>A#</span></div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="card detection-card">
-                    <div class="card-header">
-                        <i class="fas fa-music"></i>
-                        <div>
-                            <h3>Chord Detection</h3>
-                            <p>Real-time chord analysis and history</p>
-                        </div>
-                    </div>
-
-                    <div class="detection-content">
-                        <div class="current-chord" id="currentChord">
-                            <div class="chord-display">
-                                <div class="chord-name">No Chord</div>
-                                <div class="chord-time"></div>
-                            </div>
-                        </div>
-
-                        <div class="chord-history">
-                            <div class="history-header">
-                                <h4>Chord History</h4>
-                                <div class="history-actions">
-                                    <span id="chordCount" class="chord-count">0 chords</span>
-                                    <button id="clearHistoryBtn" class="btn btn-small">
-                                        <i class="fas fa-trash"></i>
+                <!-- Practice Mode View -->
+                <div class="view" id="practice-view">
+                    <div class="practice-layout">
+                        <div class="practice-grid">
+                            <!-- Game Mode Selection -->
+                            <div class="glass-card">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-gamepad"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Practice Mode</h3>
+                                        <p>Choose your training challenge</p>
+                                    </div>
+                                </div>
+                                <div class="game-modes">
+                                    <button class="game-mode-btn active" data-mode="chord-to-keys">
+                                        <div class="mode-icon">
+                                            <i class="fas fa-music"></i>
+                                        </div>
+                                        <div class="mode-info">
+                                            <h4>Chord → Keys</h4>
+                                            <p>See chord name, play the notes</p>
+                                        </div>
+                                    </button>
+                                    <button class="game-mode-btn" data-mode="keys-to-chord">
+                                        <div class="mode-icon">
+                                            <i class="fas fa-keyboard"></i>
+                                        </div>
+                                        <div class="mode-info">
+                                            <h4>Keys → Chord</h4>
+                                            <p>Hear notes, identify the chord</p>
+                                        </div>
                                     </button>
                                 </div>
                             </div>
-                            <div class="history-list" id="historyList">
-                                <div class="empty-message">
-                                    <i class="fas fa-music"></i>
-                                    <p>Play some notes to see chord detection</p>
+
+                            <!-- Statistics -->
+                            <div class="glass-card">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-chart-line"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Performance Stats</h3>
+                                        <p>Track your learning progress</p>
+                                    </div>
+                                </div>
+                                <div class="stats-grid">
+                                    <div class="stat-card">
+                                        <div class="stat-icon">
+                                            <i class="fas fa-bullseye"></i>
+                                        </div>
+                                        <div class="stat-info">
+                                            <div class="stat-value" id="accuracyStat">0%</div>
+                                            <div class="stat-label">Accuracy</div>
+                                        </div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-icon">
+                                            <i class="fas fa-fire"></i>
+                                        </div>
+                                        <div class="stat-info">
+                                            <div class="stat-value" id="streakStat">0</div>
+                                            <div class="stat-label">Best Streak</div>
+                                        </div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-icon">
+                                            <i class="fas fa-clock"></i>
+                                        </div>
+                                        <div class="stat-info">
+                                            <div class="stat-value" id="timeStat">0s</div>
+                                            <div class="stat-label">Avg Time</div>
+                                        </div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-icon">
+                                            <i class="fas fa-trophy"></i>
+                                        </div>
+                                        <div class="stat-info">
+                                            <div class="stat-value" id="scoreStat">0</div>
+                                            <div class="stat-label">High Score</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Practice Interface -->
+                            <div class="glass-card full-width">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-play"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Practice Session</h3>
+                                        <p>Test your chord recognition skills</p>
+                                    </div>
+                                    <div class="header-actions">
+                                        <button class="action-btn" id="startPracticeBtn">
+                                            <i class="fas fa-play"></i>
+                                            Start Practice
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="practice-interface" id="practiceInterface">
+                                    <div class="practice-question">
+                                        <div class="question-display" id="questionDisplay">
+                                            Click "Start Practice" to begin
+                                        </div>
+                                    </div>
+                                    <div class="practice-piano-container">
+                                        <div class="practice-piano" id="practicePiano">
+                                            <!-- Practice piano keys will be generated by JavaScript -->
+                                        </div>
+                                    </div>
+                                    <div class="practice-feedback" id="practiceFeedback">
+                                        <!-- Feedback messages will appear here -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FSM Parser View -->
+                <div class="view" id="fsm-view">
+                    <div class="fsm-layout">
+                        <div class="glass-card">
+                            <div class="card-header">
+                                <div class="header-icon">
+                                    <i class="fas fa-project-diagram"></i>
+                                </div>
+                                <div class="header-content">
+                                    <h3>FSM Parser & Visualization</h3>
+                                    <p>Analyze finite state machine structure</p>
+                                </div>
+                                <div class="header-actions">
+                                    <button class="action-btn" id="parseFsmBtn">
+                                        <i class="fas fa-play"></i>
+                                        Parse FSM
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="fsm-content">
+                                <div class="fsm-visualization" id="fsmVisualization">
+                                    <div class="visualization-placeholder">
+                                        <i class="fas fa-project-diagram"></i>
+                                        <p>Click "Parse FSM" to visualize the state machine</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings View -->
+                <div class="view" id="settings-view">
+                    <div class="settings-layout">
+                        <div class="settings-grid">
+                            <!-- Audio Settings -->
+                            <div class="glass-card">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-volume-up"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Audio Settings</h3>
+                                        <p>Configure audio input and output</p>
+                                    </div>
+                                </div>
+                                <div class="settings-content">
+                                    <div class="setting-item">
+                                        <label>Master Volume</label>
+                                        <input type="range" class="setting-slider" min="0" max="100" value="80">
+                                    </div>
+                                    <div class="setting-item">
+                                        <label>Audio Latency</label>
+                                        <select class="setting-select">
+                                            <option>Low (128 samples)</option>
+                                            <option selected>Normal (256 samples)</option>
+                                            <option>High (512 samples)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- MIDI Settings -->
+                            <div class="glass-card">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-piano"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>MIDI Settings</h3>
+                                        <p>Configure MIDI input devices</p>
+                                    </div>
+                                </div>
+                                <div class="settings-content">
+                                    <div class="setting-item">
+                                        <label>MIDI Input Device</label>
+                                        <select class="setting-select" id="midiDeviceSelect">
+                                            <option>No devices found</option>
+                                        </select>
+                                    </div>
+                                    <div class="setting-item">
+                                        <label>MIDI Channel</label>
+                                        <select class="setting-select">
+                                            <option>All Channels</option>
+                                            <option>Channel 1</option>
+                                            <option>Channel 2</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Display Settings -->
+                            <div class="glass-card">
+                                <div class="card-header">
+                                    <div class="header-icon">
+                                        <i class="fas fa-palette"></i>
+                                    </div>
+                                    <div class="header-content">
+                                        <h3>Display Settings</h3>
+                                        <p>Customize appearance and theme</p>
+                                    </div>
+                                </div>
+                                <div class="settings-content">
+                                    <div class="setting-item">
+                                        <label>Theme</label>
+                                        <div class="theme-options">
+                                            <button class="theme-option active" data-theme="dark">
+                                                <i class="fas fa-moon"></i>
+                                                Dark
+                                            </button>
+                                            <button class="theme-option" data-theme="light">
+                                                <i class="fas fa-sun"></i>
+                                                Light
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="setting-item">
+                                        <label>Accent Color</label>
+                                        <div class="color-options">
+                                            <div class="color-swatch active" data-color="blue" style="background: #3b82f6;"></div>
+                                            <div class="color-swatch" data-color="purple" style="background: #8b5cf6;"></div>
+                                            <div class="color-swatch" data-color="green" style="background: #10b981;"></div>
+                                            <div class="color-swatch" data-color="orange" style="background: #f59e0b;"></div>
+                                            <div class="color-swatch" data-color="pink" style="background: #ec4899;"></div>
+                                            <div class="color-swatch" data-color="cyan" style="background: #06b6d4;"></div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </main>
+    </div>
 
-        <div class="tab-content" id="learn-tab">
-            <div class="learn-grid">
-                <div class="card learn-card">
-                    <div class="card-header">
-                        <i class="fas fa-search"></i>
-                        <div>
-                            <h3>Notes to Chord</h3>
-                            <p>Select notes to identify the chord</p>
-                        </div>
-                    </div>
+    <!-- Notification System -->
+    <div class="notification-container" id="notificationContainer"></div>
 
-                    <div class="note-selector">
-                        <div class="notes-grid-container">
-                            <div class="notes-row">
-                                <label class="note-option">
-                                    <input type="checkbox" value="C" data-key="C">
-                                    <div class="note-btn white">C</div>
-                                </label>
-                                <label class="note-option">
-                                    <input type="checkbox" value="C#" data-key="C#">
-                                    <div class="note-btn black">C#</div>
-                                </label>
-                                <label class="note-option">
-                                    <input type="checkbox" value="D" data-key="D">
-                                    <div class="note-btn white">D</div>
-                                </label>
-                                <label class="note-option">
-                                    <input type="checkbox" value="D#" data-key="D#">
-                                    <div class="note-btn black">D#</div>
-                                </label>
-                                <label class="note-option">
-                                    <input type="checkbox" value="E" data-key="E">
-                                    <div class="note-btn white">E</div>
-                                </label>
-                                <label class="note-option">
-                                    <input type="checkbox" value="F" data-key="F">
-                                    <div class="note-btn white">F</div>
-                                </label>
-                            </div>
-                            <div class="notes-row">
-                                <label class="note-option">
-                                    <input type="checkbox" value="F#" data-key="F#">
-                                    <div class="note-btn black">F#</div>
-                                </label>
-                                <label class="note-option">
-                                    <input type="checkbox" value="G" data-key="G">
-                                    <div class="note-btn white">G</div>
-                                </label>
-                                <label class="note-option">
-                                    <input type="checkbox" value="G#" data-key="G#">
-                                    <div class="note-btn black">G#</div>
-                                </label>
-                                <label class="note-option">
-                                    <input type="checkbox" value="A" data-key="A">
-                                    <div class="note-btn white">A</div>
-                                </label>
-                                <label class="note-option">
-                                    <input type="checkbox" value="A#" data-key="A#">
-                                    <div class="note-btn black">A#</div>
-                                </label>
-                                <label class="note-option">
-                                    <input type="checkbox" value="B" data-key="B">
-                                    <div class="note-btn white">B</div>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="result-section">
-                            <div class="result-display">
-                                <div class="result-label">Identified Chord</div>
-                                <div class="result-value" id="keysToChordResult">Select notes</div>
-                            </div>
-                            <button class="btn btn-secondary" id="clearKeysBtn">
-                                <i class="fas fa-undo"></i>
-                                Clear
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card learn-card">
-                    <div class="card-header">
-                        <i class="fas fa-list"></i>
-                        <div>
-                            <h3>Chord to Notes</h3>
-                            <p>Select a chord to see its notes</p>
-                        </div>
-                    </div>
-
-                    <div class="chord-builder">
-                        <div class="input-group">
-                            <div class="form-field">
-                                <label>Root Note</label>
-                                <select id="rootNote" class="select-input">
-                                    <option value="">Choose root</option>
-                                    <option value="C">C</option>
-                                    <option value="C#">C#</option>
-                                    <option value="D">D</option>
-                                    <option value="D#">D#</option>
-                                    <option value="E">E</option>
-                                    <option value="F">F</option>
-                                    <option value="F#">F#</option>
-                                    <option value="G">G</option>
-                                    <option value="G#">G#</option>
-                                    <option value="A">A</option>
-                                    <option value="A#">A#</option>
-                                    <option value="B">B</option>
-                                </select>
-                            </div>
-
-                            <div class="form-field">
-                                <label>Chord Type</label>
-                                <select id="chordType" class="select-input">
-                                    <option value="">Choose type</option>
-                                    <option value="Mj">Major</option>
-                                    <option value="Mn">Minor</option>
-                                    <option value="Dom7">Dominant 7th</option>
-                                    <option value="Mj7">Major 7th</option>
-                                    <option value="Mn7">Minor 7th</option>
-                                    <option value="Mj6">Major 6th</option>
-                                    <option value="Mn6">Minor 6th</option>
-                                    <option value="Aug">Augmented</option>
-                                    <option value="Dim">Diminished</option>
-                                    <option value="Dim7">Diminished 7th</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="result-section">
-                            <div class="result-display">
-                                <div class="result-label">Chord Notes</div>
-                                <div class="result-notes" id="chordToKeysResult">Select chord</div>
-                            </div>
-                            <button class="btn btn-secondary" id="clearChordBtn">
-                                <i class="fas fa-undo"></i>
-                                Clear
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card learn-card piano-learn-card">
-                    <div class="card-header">
-                        <i class="fas fa-keyboard"></i>
-                        <div>
-                            <h3>Visual Piano</h3>
-                            <p>See chord notes highlighted on the piano</p>
-                        </div>
-                    </div>
-
-                    <div class="piano-container">
-                        <div class="piano learn-piano">
-                            <div class="key white" data-note="C4"><span class="note-label">C</span></div>
-                            <div class="key white" data-note="D4"><span class="note-label">D</span></div>
-                            <div class="key white" data-note="E4"><span class="note-label">E</span></div>
-                            <div class="key white" data-note="F4"><span class="note-label">F</span></div>
-                            <div class="key white" data-note="G4"><span class="note-label">G</span></div>
-                            <div class="key white" data-note="A4"><span class="note-label">A</span></div>
-                            <div class="key white" data-note="B4"><span class="note-label">B</span></div>
-
-                            <div class="key white" data-note="C5"><span class="note-label">C</span></div>
-                            <div class="key white" data-note="D5"><span class="note-label">D</span></div>
-                            <div class="key white" data-note="E5"><span class="note-label">E</span></div>
-                            <div class="key white" data-note="F5"><span class="note-label">F</span></div>
-                            <div class="key white" data-note="G5"><span class="note-label">G</span></div>
-                            <div class="key white" data-note="A5"><span class="note-label">A</span></div>
-                            <div class="key white" data-note="B5"><span class="note-label">B</span></div>
-
-                            <div class="key black" data-note="C#4"><span class="note-label">C#</span></div>
-                            <div class="key black" data-note="D#4"><span class="note-label">D#</span></div>
-                            <div class="key black" data-note="F#4"><span class="note-label">F#</span></div>
-                            <div class="key black" data-note="G#4"><span class="note-label">G#</span></div>
-                            <div class="key black" data-note="A#4"><span class="note-label">A#</span></div>
-
-                            <div class="key black" data-note="C#5"><span class="note-label">C#</span></div>
-                            <div class="key black" data-note="D#5"><span class="note-label">D#</span></div>
-                            <div class="key black" data-note="F#5"><span class="note-label">F#</span></div>
-                            <div class="key black" data-note="G#5"><span class="note-label">G#</span></div>
-                            <div class="key black" data-note="A#5"><span class="note-label">A#</span></div>
-                        </div>
-
-                        <div class="piano-info">
-                            <div class="info-item">
-                                <span>Highlighted notes:</span>
-                                <span class="highlighted-notes" id="highlightedNotes">None</span>
-                            </div>
-                            <div class="info-item">
-                                <button id="playChordBtn" class="btn btn-primary" title="Play highlighted chord">
-                                    <i class="fas fa-play"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="tab-content" id="test-tab">
-            <div class="test-grid">
-                <div class="card test-mode-card">
-                    <div class="card-header">
-                        <i class="fas fa-gamepad"></i>
-                        <div>
-                            <h3>Chord Practice Test</h3>
-                            <p>Choose your practice mode</p>
-                        </div>
-                    </div>
-
-                    <div class="test-modes">
-                        <button class="test-mode-btn active" data-mode="chord-to-keys">
-                            <div class="mode-icon">
-                                <i class="fas fa-music"></i>
-                            </div>
-                            <div class="mode-info">
-                                <h4>Chord → Keys</h4>
-                                <p>See a chord name, play the correct notes</p>
-                            </div>
-                        </button>
-                        <button class="test-mode-btn" data-mode="keys-to-chord">
-                            <div class="mode-icon">
-                                <i class="fas fa-keyboard"></i>
-                            </div>
-                            <div class="mode-info">
-                                <h4>Keys → Chord</h4>
-                                <p>See notes, identify the chord</p>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="card test-stats-card">
-                    <div class="card-header">
-                        <i class="fas fa-chart-bar"></i>
-                        <div>
-                            <h3>Session Statistics</h3>
-                            <p>Track your progress</p>
-                        </div>
-                    </div>
-
-                    <div class="stats-content">
-                        <div class="stat-item">
-                            <div class="stat-label">Total Questions</div>
-                            <div class="stat-value" id="statTotalQuestions">0</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Correct Answers</div>
-                            <div class="stat-value" id="statCorrectAnswers">0</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Accuracy</div>
-                            <div class="stat-value" id="statAccuracy">0%</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Best Streak</div>
-                            <div class="stat-value" id="statBestStreak">0</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Average Time</div>
-                            <div class="stat-value" id="statAvgTime">0s</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Personal Best</div>
-                            <div class="stat-value" id="personalBest">0</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card test-difficulty-card">
-                    <div class="card-header">
-                        <i class="fas fa-cog"></i>
-                        <div>
-                            <h3>Difficulty Settings</h3>
-                            <p>Customize your test</p>
-                        </div>
-                    </div>
-
-                    <div class="difficulty-settings">
-                        <div class="setting-group">
-                            <label>Questions per test:</label>
-                            <select id="questionsCount" class="select-input">
-                                <option value="5">5 Questions</option>
-                                <option value="10" selected>10 Questions</option>
-                                <option value="15">15 Questions</option>
-                                <option value="20">20 Questions</option>
-                            </select>
-                        </div>
-                        <div class="setting-group">
-                            <label>Chord types:</label>
-                            <div class="chord-type-options">
-                                <label class="checkbox-option">
-                                    <input type="checkbox" value="basic" checked>
-                                    <span>Basic (Major/Minor)</span>
-                                </label>
-                                <label class="checkbox-option">
-                                    <input type="checkbox" value="seventh">
-                                    <span>7th Chords</span>
-                                </label>
-                                <label class="checkbox-option">
-                                    <input type="checkbox" value="extended">
-                                    <span>Extended Chords</span>
-                                </label>
-                            </div>
-                        </div>
-                        <div class="setting-group">
-                            <button class="btn btn-secondary" id="clearBestBtn" title="Clear personal best score">
-                                <i class="fas fa-trash"></i>
-                                Clear Best
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="card test-interface-card">
-                    <div class="card-header">
-                        <i class="fas fa-trophy"></i>
-                        <div>
-                            <h3>Practice Session</h3>
-                            <p id="testModeDescription">Play the correct notes for the given chord</p>
-                        </div>
-                    </div>
-
-                    <div class="test-content">
-                        <div class="score-display">
-                            <div class="score-item">
-                                <span class="score-label">Score:</span>
-                                <span class="score-value" id="currentScore">0</span>
-                            </div>
-                            <div class="score-item">
-                                <span class="score-label">Streak:</span>
-                                <span class="score-value" id="currentStreak">0</span>
-                            </div>
-                            <div class="score-item">
-                                <span class="score-label">Question:</span>
-                                <span class="score-value"><span id="currentQuestion">1</span>/<span
-                                        id="totalQuestions">10</span></span>
-                            </div>
-                        </div>
-
-                        <div class="question-display">
-                            <div class="question-content">
-                                <div class="question-text" id="questionText">Click "Start Test" to begin</div>
-                                <div class="question-visual" id="questionVisual"></div>
-                            </div>
-                        </div>
-
-                        <div class="answer-section" id="answerSection">
-                            <div class="test-piano-container" id="testPianoContainer">
-                                <div class="piano test-piano">
-                                    <div class="key white" data-note="C4" data-key="C"><span class="note-label">C</span></div>
-                                    <div class="key white" data-note="D4" data-key="D"><span class="note-label">D</span></div>
-                                    <div class="key white" data-note="E4" data-key="E"><span class="note-label">E</span></div>
-                                    <div class="key white" data-note="F4" data-key="F"><span class="note-label">F</span></div>
-                                    <div class="key white" data-note="G4" data-key="G"><span class="note-label">G</span></div>
-                                    <div class="key white" data-note="A4" data-key="A"><span class="note-label">A</span></div>
-                                    <div class="key white" data-note="B4" data-key="B"><span class="note-label">B</span></div>
-                                    <div class="key white" data-note="C5" data-key="C"><span class="note-label">C</span></div>
-                                    <div class="key white" data-note="D5" data-key="D"><span class="note-label">D</span></div>
-                                    <div class="key white" data-note="E5" data-key="E"><span class="note-label">E</span></div>
-                                    <div class="key white" data-note="F5" data-key="F"><span class="note-label">F</span></div>
-                                    <div class="key white" data-note="G5" data-key="G"><span class="note-label">G</span></div>
-                                    <div class="key white" data-note="A5" data-key="A"><span class="note-label">A</span></div>
-                                    <div class="key white" data-note="B5" data-key="B"><span class="note-label">B</span></div>
-                                    <div class="key black" data-note="C#4" data-key="C#"><span class="note-label">C#</span></div>
-                                    <div class="key black" data-note="D#4" data-key="D#"><span class="note-label">D#</span></div>
-                                    <div class="key black" data-note="F#4" data-key="F#"><span class="note-label">F#</span></div>
-                                    <div class="key black" data-note="G#4" data-key="G#"><span class="note-label">G#</span></div>
-                                    <div class="key black" data-note="A#4" data-key="A#"><span class="note-label">A#</span></div>
-                                    <div class="key black" data-note="C#5" data-key="C#"><span class="note-label">C#</span></div>
-                                    <div class="key black" data-note="D#5" data-key="D#"><span class="note-label">D#</span></div>
-                                    <div class="key black" data-note="F#5" data-key="F#"><span class="note-label">F#</span></div>
-                                    <div class="key black" data-note="G#5" data-key="G#"><span class="note-label">G#</span></div>
-                                    <div class="key black" data-note="A#5" data-key="A#"><span class="note-label">A#</span></div>
-                                </div>
-                                <div class="selected-notes">
-                                    <span>Selected notes: </span>
-                                    <span id="selectedNotes">None</span>
-                                </div>
-                            </div>
-
-                            <div class="chord-options" id="chordOptions" style="display: none;">
-                                <div class="options-grid">
-                                    <button class="option-btn" data-option="0"></button>
-                                    <button class="option-btn" data-option="1"></button>
-                                    <button class="option-btn" data-option="2"></button>
-                                    <button class="option-btn" data-option="3"></button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="test-controls">
-                            <button class="btn btn-primary" id="startTestBtn">
-                                <i class="fas fa-play"></i>
-                                Start Test
-                            </button>
-                            <button class="btn btn-secondary" id="submitAnswerBtn" style="display: none;">
-                                <i class="fas fa-check"></i>
-                                Submit Answer
-                            </button>
-                            <button class="btn btn-secondary" id="nextQuestionBtn" style="display: none;">
-                                <i class="fas fa-arrow-right"></i>
-                                Next Question
-                            </button>
-                            <button class="btn btn-secondary" id="resetTestBtn" style="display: none;">
-                                <i class="fas fa-redo"></i>
-                                Reset Test
-                            </button>
-                        </div>
-
-                        <div class="feedback-display" id="feedbackDisplay" style="display: none;">
-                            <div class="feedback-content">
-                                <div class="feedback-icon" id="feedbackIcon"></div>
-                                <div class="feedback-text" id="feedbackText"></div>
-                                <div class="feedback-details" id="feedbackDetails"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="status-bar">
-            <div class="status-content">
-                <div class="status-indicator">
-                    <div class="status-dot" id="statusDot"></div>
-                    <span id="statusText">Ready</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="tab-content" id="parser-tab">
-            <div class="parser-grid">
-                <div class="card parser-control-card">
-                    <div class="card-header">
-                        <i class="fas fa-code"></i>
-                        <div>
-                            <h3>FSM Grammar Parser</h3>
-                            <p>Parse and analyze the chord detection finite state machine</p>
-                        </div>
-                    </div>
-
-                    <div class="parser-controls">
-                        <button id="parseFsmBtn" class="btn btn-primary">
-                            <i class="fas fa-play"></i>
-                            Parse FSM File
-                        </button>
-                        <div class="parser-status" id="parserStatus">
-                            <span class="status-text">Ready to parse</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card parsing-table-card">
-                    <div class="card-header">
-                        <i class="fas fa-code"></i>
-                        <div>
-                            <h3>Grammar</h3>
-                            <p>Context-free grammar rules for the FSM format</p>
-                        </div>
-                    </div>
-
-                    <div class="table-container">
-                        <div id="grammarDisplay" class="parsing-table">
-                            <div class="empty-message">
-                                <i class="fas fa-code"></i>
-                                <p>Click "Parse FSM File" to generate grammar</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card parsing-table-card">
-                    <div class="card-header">
-                        <i class="fas fa-table"></i>
-                        <div>
-                            <h3>LL(1) Parsing Table</h3>
-                            <p>Generated LL(1) parsing table for predictive parsing</p>
-                        </div>
-                    </div>
-
-                    <div class="table-container">
-                        <div id="parsingTableDisplay" class="parsing-table">
-                            <div class="empty-message">
-                                <i class="fas fa-table"></i>
-                                <p>Click "Parse FSM File" to generate parsing table</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card first-follow-card">
-                    <div class="card-header">
-                        <i class="fas fa-list"></i>
-                        <div>
-                            <h3>FIRST & FOLLOW Sets</h3>
-                            <p>Computed FIRST and FOLLOW sets for grammar symbols</p>
-                        </div>
-                    </div>
-
-                    <div class="sets-container">
-                        <div class="sets-display" id="firstFollowDisplay">
-                            <div class="empty-message">
-                                <i class="fas fa-list"></i>
-                                <p>Parse FSM file to see FIRST and FOLLOW sets</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card fsm-visualization-card">
-                    <div class="card-header">
-                        <i class="fas fa-project-diagram"></i>
-                        <div>
-                            <h3>FSM Visualization</h3>
-                            <p>Interactive state machine diagram</p>
-                        </div>
-                    </div>
-
-                    <div class="fsm-container">
-                        <div id="fsmVisualization" class="fsm-display">
-                            <div class="empty-message">
-                                <i class="fas fa-project-diagram"></i>
-                                <p>Parse FSM file to see state machine visualization</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card parse-tree-card">
-                    <div class="card-header">
-                        <i class="fas fa-sitemap"></i>
-                        <div>
-                            <h3>Parse Tree</h3>
-                            <p>Hierarchical structure of the parsed FSM</p>
-                        </div>
-                    </div>
-
-                    <div class="tree-container">
-                        <div id="parseTreeDisplay" class="parse-tree">
-                            <div class="empty-message">
-                                <i class="fas fa-sitemap"></i>
-                                <p>Parse FSM file to see parse tree</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card tokens-card">
-                    <div class="card-header">
-                        <i class="fas fa-tags"></i>
-                        <div>
-                            <h3>Token Stream</h3>
-                            <p>Lexical analysis output</p>
-                        </div>
-                    </div>
-
-                    <div class="tokens-container">
-                        <div id="tokensDisplay" class="tokens-list">
-                            <div class="empty-message">
-                                <i class="fas fa-tags"></i>
-                                <p>Parse FSM file to see token stream</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner-ring"></div>
+            <div class="loading-text">Loading...</div>
         </div>
     </div>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
-    <script src="https://unpkg.com/vis-network@latest/dist/vis-network.min.js"></script>
 </body>
-
 </html>
