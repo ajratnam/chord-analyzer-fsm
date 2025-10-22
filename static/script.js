@@ -746,14 +746,68 @@ class ChordFlowApp {
             });
         });
 
-        // Chord to notes
-        const rootSelect = document.getElementById('rootNoteSelect');
-        const qualitySelect = document.getElementById('chordQualitySelect');
+        // Setup custom dropdowns
+        this.setupCustomDropdowns();
+    }
 
-        if (rootSelect && qualitySelect) {
-            rootSelect.addEventListener('change', () => this.updateChordToNotes());
-            qualitySelect.addEventListener('change', () => this.updateChordToNotes());
-        }
+    setupCustomDropdowns() {
+        const customSelects = document.querySelectorAll('.custom-select');
+        
+        customSelects.forEach(select => {
+            const trigger = select.querySelector('.select-trigger');
+            const options = select.querySelector('.select-options');
+            const valueSpan = select.querySelector('.select-value');
+            const arrow = select.querySelector('.select-arrow');
+            
+            // Toggle dropdown
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                
+                // Close other dropdowns
+                customSelects.forEach(otherSelect => {
+                    if (otherSelect !== select) {
+                        otherSelect.querySelector('.select-options').classList.remove('show');
+                        otherSelect.querySelector('.select-trigger').classList.remove('active');
+                    }
+                });
+                
+                // Toggle current dropdown
+                options.classList.toggle('show');
+                trigger.classList.toggle('active');
+            });
+            
+            // Handle option selection
+            const optionElements = select.querySelectorAll('.select-option');
+            optionElements.forEach(option => {
+                option.addEventListener('click', () => {
+                    const value = option.dataset.value;
+                    const text = option.textContent;
+                    
+                    // Update display
+                    valueSpan.textContent = text;
+                    select.dataset.value = value;
+                    
+                    // Update selected state
+                    optionElements.forEach(opt => opt.classList.remove('selected'));
+                    option.classList.add('selected');
+                    
+                    // Close dropdown
+                    options.classList.remove('show');
+                    trigger.classList.remove('active');
+                    
+                    // Trigger change event
+                    this.updateChordToNotes();
+                });
+            });
+        });
+        
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', () => {
+            customSelects.forEach(select => {
+                select.querySelector('.select-options').classList.remove('show');
+                select.querySelector('.select-trigger').classList.remove('active');
+            });
+        });
     }
 
     updateNotesToChord() {
@@ -764,10 +818,22 @@ class ChordFlowApp {
         if (resultElement) {
             if (activeNotes.length === 0) {
                 resultElement.textContent = 'Select notes above';
+                // Clear chord builder when no notes selected
+                this.clearChordBuilder();
             } else {
-                // Simple chord identification logic
-                const chord = this.identifyChord(activeNotes);
-                resultElement.textContent = chord || 'Unknown chord';
+                // Enhanced chord identification logic
+                const chordInfo = this.identifyChordAdvanced(activeNotes);
+                resultElement.textContent = chordInfo.name || 'Unknown chord';
+                
+                // Auto-select in chord builder if chord is identified
+                if (chordInfo.root && chordInfo.quality) {
+                    this.autoSelectChordBuilder(chordInfo.root, chordInfo.quality);
+                    // Also update the chord notes display
+                    this.updateChordNotesDisplay(chordInfo.root, chordInfo.quality);
+                } else {
+                    // Clear chord builder for invalid/unknown chords
+                    this.clearChordBuilder();
+                }
             }
         }
 
@@ -776,8 +842,8 @@ class ChordFlowApp {
     }
 
     updateChordToNotes() {
-        const root = document.getElementById('rootNoteSelect')?.value;
-        const quality = document.getElementById('chordQualitySelect')?.value;
+        const root = document.getElementById('rootNoteSelect')?.dataset.value;
+        const quality = document.getElementById('chordQualitySelect')?.dataset.value;
 
         if (!root || !quality) {
             const notesElement = document.getElementById('chordNotesList');
@@ -785,6 +851,7 @@ class ChordFlowApp {
                 notesElement.textContent = 'Select a chord above';
             }
             this.highlightNotesOnTheoryPiano([]);
+            this.clearNoteButtons();
             return;
         }
 
@@ -794,6 +861,10 @@ class ChordFlowApp {
             notesElement.textContent = notes.join(', ');
         }
 
+        // Auto-select notes in the chromatic circle
+        this.autoSelectNoteButtons(notes);
+        
+        // Highlight on theory piano with octave distribution
         this.highlightNotesOnTheoryPiano(notes);
     }
 
@@ -837,11 +908,247 @@ class ChordFlowApp {
             key.classList.remove('highlighted');
         });
 
-        // Highlight new notes
-        notes.forEach(note => {
-            const keys = document.querySelectorAll(`.theory-piano [data-note*="${note}"]`);
-            keys.forEach(key => key.classList.add('highlighted'));
+        if (notes.length === 0) return;
+
+        // Distribute notes across octaves intelligently
+        const distributedNotes = this.distributeNotesAcrossOctaves(notes);
+        
+        // Highlight distributed notes
+        distributedNotes.forEach(noteWithOctave => {
+            const key = document.querySelector(`.theory-piano [data-note="${noteWithOctave}"]`);
+            if (key) key.classList.add('highlighted');
         });
+    }
+
+    distributeNotesAcrossOctaves(notes) {
+        // Maintain chord order while distributing across octaves intelligently
+        const result = [];
+        const noteOrder = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        
+        // Don't sort - maintain the original chord order
+        let currentOctave = 4;
+        let lastNoteIndex = -1;
+        
+        notes.forEach((note, index) => {
+            const noteIndex = noteOrder.indexOf(note);
+            
+            // If this note comes before the previous note in chromatic order,
+            // it should go to the next octave (voice leading principle)
+            if (noteIndex < lastNoteIndex) {
+                currentOctave = 5;
+            }
+            
+            result.push(`${note}${currentOctave}`);
+            lastNoteIndex = noteIndex;
+        });
+
+        return result;
+    }
+
+    // Enhanced chord identification with root and quality detection
+    identifyChordAdvanced(notes) {
+        if (notes.length < 3) return { name: null, root: null, quality: null };
+
+        // Normalize notes (remove duplicates and sort)
+        const uniqueNotes = [...new Set(notes)];
+        const sortedNotes = [...uniqueNotes].sort();
+        
+        // Try to identify chord by analyzing intervals
+        const chordInfo = this.analyzeChordIntervals(uniqueNotes);
+        if (chordInfo.root && chordInfo.quality) {
+            return chordInfo;
+        }
+
+        // Fallback to pattern matching
+        const chordPatterns = {
+            'C,E,G': { name: 'C Major', root: 'C', quality: 'Mj' },
+            'C,D#,G': { name: 'C Minor', root: 'C', quality: 'Mn' },
+            'C#,F,G#': { name: 'C# Major', root: 'C#', quality: 'Mj' },
+            'C#,E,G#': { name: 'C# Minor', root: 'C#', quality: 'Mn' },
+            'D,F#,A': { name: 'D Major', root: 'D', quality: 'Mj' },
+            'D,F,A': { name: 'D Minor', root: 'D', quality: 'Mn' },
+            'D#,G,A#': { name: 'D# Major', root: 'D#', quality: 'Mj' },
+            'D#,F#,A#': { name: 'D# Minor', root: 'D#', quality: 'Mn' },
+            'E,G#,B': { name: 'E Major', root: 'E', quality: 'Mj' },
+            'E,G,B': { name: 'E Minor', root: 'E', quality: 'Mn' },
+            'F,A,C': { name: 'F Major', root: 'F', quality: 'Mj' },
+            'F,G#,C': { name: 'F Minor', root: 'F', quality: 'Mn' },
+            'F#,A#,C#': { name: 'F# Major', root: 'F#', quality: 'Mj' },
+            'F#,A,C#': { name: 'F# Minor', root: 'F#', quality: 'Mn' },
+            'G,B,D': { name: 'G Major', root: 'G', quality: 'Mj' },
+            'G,A#,D': { name: 'G Minor', root: 'G', quality: 'Mn' },
+            'G#,C,D#': { name: 'G# Major', root: 'G#', quality: 'Mj' },
+            'G#,B,D#': { name: 'G# Minor', root: 'G#', quality: 'Mn' },
+            'A,C#,E': { name: 'A Major', root: 'A', quality: 'Mj' },
+            'A,C,E': { name: 'A Minor', root: 'A', quality: 'Mn' },
+            'A#,D,F': { name: 'A# Major', root: 'A#', quality: 'Mj' },
+            'A#,C#,F': { name: 'A# Minor', root: 'A#', quality: 'Mn' },
+            'B,D#,F#': { name: 'B Major', root: 'B', quality: 'Mj' },
+            'B,D,F#': { name: 'B Minor', root: 'B', quality: 'Mn' },
+            // 7th chords
+            'C,E,G,B': { name: 'C Major 7th', root: 'C', quality: 'Mj7' },
+            'C,D#,G,A#': { name: 'C Minor 7th', root: 'C', quality: 'Mn7' },
+            'C,E,G,A#': { name: 'C Dominant 7th', root: 'C', quality: 'Dom7' },
+            'D,F#,A,C#': { name: 'D Major 7th', root: 'D', quality: 'Mj7' },
+            'D,F,A,C': { name: 'D Minor 7th', root: 'D', quality: 'Mn7' }
+        };
+
+        const pattern = sortedNotes.join(',');
+        return chordPatterns[pattern] || { 
+            name: `${sortedNotes.join(', ')} chord`, 
+            root: null, 
+            quality: null 
+        };
+    }
+
+    // Analyze chord intervals to identify root and quality
+    analyzeChordIntervals(notes) {
+        const noteOrder = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        
+        // Try each note as potential root
+        for (let rootNote of notes) {
+            const rootIndex = noteOrder.indexOf(rootNote);
+            const intervals = notes.map(note => {
+                const noteIndex = noteOrder.indexOf(note);
+                return (noteIndex - rootIndex + 12) % 12;
+            }).sort((a, b) => a - b);
+
+            // Check for major triad (0, 4, 7)
+            if (intervals.length >= 3 && intervals.includes(0) && intervals.includes(4) && intervals.includes(7)) {
+                if (intervals.length === 3) {
+                    return { name: `${rootNote} Major`, root: rootNote, quality: 'Mj' };
+                } else if (intervals.includes(11)) {
+                    return { name: `${rootNote} Major 7th`, root: rootNote, quality: 'Mj7' };
+                } else if (intervals.includes(10)) {
+                    return { name: `${rootNote} Dominant 7th`, root: rootNote, quality: 'Dom7' };
+                }
+            }
+            
+            // Check for minor triad (0, 3, 7)
+            if (intervals.length >= 3 && intervals.includes(0) && intervals.includes(3) && intervals.includes(7)) {
+                if (intervals.length === 3) {
+                    return { name: `${rootNote} Minor`, root: rootNote, quality: 'Mn' };
+                } else if (intervals.includes(10)) {
+                    return { name: `${rootNote} Minor 7th`, root: rootNote, quality: 'Mn7' };
+                }
+            }
+            
+            // Check for augmented triad (0, 4, 8)
+            if (intervals.length === 3 && intervals.includes(0) && intervals.includes(4) && intervals.includes(8)) {
+                return { name: `${rootNote} Augmented`, root: rootNote, quality: 'Aug' };
+            }
+            
+            // Check for diminished triad (0, 3, 6)
+            if (intervals.length >= 3 && intervals.includes(0) && intervals.includes(3) && intervals.includes(6)) {
+                if (intervals.length === 3) {
+                    return { name: `${rootNote} Diminished`, root: rootNote, quality: 'Dim' };
+                } else if (intervals.includes(9)) {
+                    return { name: `${rootNote} Diminished 7th`, root: rootNote, quality: 'Dim7' };
+                }
+            }
+        }
+
+        return { name: null, root: null, quality: null };
+    }
+
+    // Auto-select chord builder dropdowns
+    autoSelectChordBuilder(root, quality) {
+        const rootSelect = document.getElementById('rootNoteSelect');
+        const qualitySelect = document.getElementById('chordQualitySelect');
+        
+        if (rootSelect) {
+            rootSelect.dataset.value = root;
+            const rootValueSpan = rootSelect.querySelector('.select-value');
+            const rootOption = rootSelect.querySelector(`[data-value="${root}"]`);
+            if (rootValueSpan && rootOption) {
+                rootValueSpan.textContent = rootOption.textContent;
+                // Update selected state
+                rootSelect.querySelectorAll('.select-option').forEach(opt => opt.classList.remove('selected'));
+                rootOption.classList.add('selected');
+            }
+        }
+        
+        if (qualitySelect) {
+            qualitySelect.dataset.value = quality;
+            const qualityValueSpan = qualitySelect.querySelector('.select-value');
+            const qualityOption = qualitySelect.querySelector(`[data-value="${quality}"]`);
+            if (qualityValueSpan && qualityOption) {
+                qualityValueSpan.textContent = qualityOption.textContent;
+                // Update selected state
+                qualitySelect.querySelectorAll('.select-option').forEach(opt => opt.classList.remove('selected'));
+                qualityOption.classList.add('selected');
+            }
+        }
+    }
+
+    // Update chord notes display
+    updateChordNotesDisplay(root, quality) {
+        if (!root || !quality) return;
+        
+        const notes = this.getChordNotes(root, quality);
+        const notesElement = document.getElementById('chordNotesList');
+        if (notesElement) {
+            notesElement.textContent = notes.join(', ');
+        }
+    }
+
+    // Clear chord builder selections
+    clearChordBuilder() {
+        const rootSelect = document.getElementById('rootNoteSelect');
+        const qualitySelect = document.getElementById('chordQualitySelect');
+        const notesElement = document.getElementById('chordNotesList');
+        
+        if (rootSelect) {
+            rootSelect.dataset.value = '';
+            const rootValueSpan = rootSelect.querySelector('.select-value');
+            if (rootValueSpan) rootValueSpan.textContent = 'Choose root';
+            rootSelect.querySelectorAll('.select-option').forEach(opt => opt.classList.remove('selected'));
+        }
+        
+        if (qualitySelect) {
+            qualitySelect.dataset.value = '';
+            const qualityValueSpan = qualitySelect.querySelector('.select-value');
+            if (qualityValueSpan) qualityValueSpan.textContent = 'Choose quality';
+            qualitySelect.querySelectorAll('.select-option').forEach(opt => opt.classList.remove('selected'));
+        }
+        
+        if (notesElement) notesElement.textContent = 'Select a chord above';
+        
+        // Also clear piano highlighting when clearing chord builder
+        this.highlightNotesOnTheoryPiano([]);
+    }
+
+    // Auto-select note buttons in chromatic circle
+    autoSelectNoteButtons(notes) {
+        // Clear all active notes first
+        document.querySelectorAll('.note-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        // Activate the chord notes
+        notes.forEach(note => {
+            const btn = document.querySelector(`.note-btn[data-note="${note}"]`);
+            if (btn) btn.classList.add('active');
+        });
+
+        // Update the identified chord display
+        const resultElement = document.getElementById('identifiedChord');
+        if (resultElement && notes.length > 0) {
+            const chordInfo = this.identifyChordAdvanced(notes);
+            resultElement.textContent = chordInfo.name || 'Unknown chord';
+        }
+    }
+
+    // Clear note button selections
+    clearNoteButtons() {
+        document.querySelectorAll('.note-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        const resultElement = document.getElementById('identifiedChord');
+        if (resultElement) {
+            resultElement.textContent = 'Select notes above';
+        }
     }
 
     // Practice Mode

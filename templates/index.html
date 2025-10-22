@@ -389,34 +389,46 @@
                                     <div class="builder-controls">
                                         <div class="control-group">
                                             <label>Root Note</label>
-                                            <select id="rootNoteSelect" class="modern-select">
-                                                <option value="">Choose root</option>
-                                                <option value="C">C</option>
-                                                <option value="C#">C#</option>
-                                                <option value="D">D</option>
-                                                <option value="D#">D#</option>
-                                                <option value="E">E</option>
-                                                <option value="F">F</option>
-                                                <option value="F#">F#</option>
-                                                <option value="G">G</option>
-                                                <option value="G#">G#</option>
-                                                <option value="A">A</option>
-                                                <option value="A#">A#</option>
-                                                <option value="B">B</option>
-                                            </select>
+                                            <div class="custom-select" id="rootNoteSelect">
+                                                <div class="select-trigger">
+                                                    <span class="select-value">Choose root</span>
+                                                    <i class="fas fa-chevron-down select-arrow"></i>
+                                                </div>
+                                                <div class="select-options">
+                                                    <div class="select-option" data-value="">Choose root</div>
+                                                    <div class="select-option" data-value="C">C</div>
+                                                    <div class="select-option" data-value="C#">C#</div>
+                                                    <div class="select-option" data-value="D">D</div>
+                                                    <div class="select-option" data-value="D#">D#</div>
+                                                    <div class="select-option" data-value="E">E</div>
+                                                    <div class="select-option" data-value="F">F</div>
+                                                    <div class="select-option" data-value="F#">F#</div>
+                                                    <div class="select-option" data-value="G">G</div>
+                                                    <div class="select-option" data-value="G#">G#</div>
+                                                    <div class="select-option" data-value="A">A</div>
+                                                    <div class="select-option" data-value="A#">A#</div>
+                                                    <div class="select-option" data-value="B">B</div>
+                                                </div>
+                                            </div>
                                         </div>
                                         <div class="control-group">
                                             <label>Chord Quality</label>
-                                            <select id="chordQualitySelect" class="modern-select">
-                                                <option value="">Choose quality</option>
-                                                <option value="Mj">Major</option>
-                                                <option value="Mn">Minor</option>
-                                                <option value="Dom7">Dominant 7th</option>
-                                                <option value="Mj7">Major 7th</option>
-                                                <option value="Mn7">Minor 7th</option>
-                                                <option value="Aug">Augmented</option>
-                                                <option value="Dim">Diminished</option>
-                                            </select>
+                                            <div class="custom-select" id="chordQualitySelect">
+                                                <div class="select-trigger">
+                                                    <span class="select-value">Choose quality</span>
+                                                    <i class="fas fa-chevron-down select-arrow"></i>
+                                                </div>
+                                                <div class="select-options">
+                                                    <div class="select-option" data-value="">Choose quality</div>
+                                                    <div class="select-option" data-value="Mj">Major</div>
+                                                    <div class="select-option" data-value="Mn">Minor</div>
+                                                    <div class="select-option" data-value="Dom7">Dominant 7th</div>
+                                                    <div class="select-option" data-value="Mj7">Major 7th</div>
+                                                    <div class="select-option" data-value="Mn7">Minor 7th</div>
+                                                    <div class="select-option" data-value="Aug">Augmented</div>
+                                                    <div class="select-option" data-value="Dim">Diminished</div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                     <div class="chord-notes-display">

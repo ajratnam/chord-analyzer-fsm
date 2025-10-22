@@ -14,7 +14,7 @@
     --primary: hsl(var(--primary-hue), 85%, 60%);
     --primary-light: hsl(var(--primary-hue), 85%, 70%);
     --primary-dark: hsl(var(--primary-hue), 85%, 50%);
-    
+
     /* Base Colors - Dark Theme */
     --bg-primary: #0a0a0f;
     --bg-secondary: #1a1a2e;
@@ -22,24 +22,24 @@
     --surface: rgba(255, 255, 255, 0.05);
     --surface-hover: rgba(255, 255, 255, 0.1);
     --surface-active: rgba(255, 255, 255, 0.15);
-    
+
     /* Glass Effect */
     --glass-bg: rgba(255, 255, 255, 0.08);
     --glass-border: rgba(255, 255, 255, 0.12);
     --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-    
+
     /* Text Colors */
     --text-primary: #ffffff;
     --text-secondary: rgba(255, 255, 255, 0.7);
     --text-muted: rgba(255, 255, 255, 0.5);
     --text-accent: var(--primary);
-    
+
     /* Status Colors */
     --success: #10b981;
     --warning: #f59e0b;
     --error: #ef4444;
     --info: #3b82f6;
-    
+
     /* Spacing */
     --space-xs: 0.25rem;
     --space-sm: 0.5rem;
@@ -47,30 +47,30 @@
     --space-lg: 1.5rem;
     --space-xl: 2rem;
     --space-2xl: 3rem;
-    
+
     /* Border Radius */
     --radius-sm: 0.5rem;
     --radius-md: 0.75rem;
     --radius-lg: 1rem;
     --radius-xl: 1.5rem;
     --radius-2xl: 2rem;
-    
+
     /* Transitions */
     --transition-fast: 0.15s ease;
     --transition-normal: 0.3s ease;
     --transition-slow: 0.5s ease;
-    
+
     /* Shadows */
     --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.15);
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.2);
     --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.3);
-    
+
     /* Layout */
     --sidebar-width: 280px;
     --sidebar-collapsed: 80px;
     --topbar-height: 80px;
-    
+
     /* Typography */
     --font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
@@ -84,23 +84,40 @@
     --surface: rgba(0, 0, 0, 0.03);
     --surface-hover: rgba(0, 0, 0, 0.06);
     --surface-active: rgba(0, 0, 0, 0.1);
-    
+
     --glass-bg: rgba(255, 255, 255, 0.7);
     --glass-border: rgba(0, 0, 0, 0.1);
     --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-    
+
     --text-primary: #1e293b;
     --text-secondary: #64748b;
     --text-muted: #94a3b8;
 }
 
 /* Color Theme Variations */
-[data-color="blue"] { --primary-hue: 220; }
-[data-color="purple"] { --primary-hue: 270; }
-[data-color="green"] { --primary-hue: 150; }
-[data-color="orange"] { --primary-hue: 35; }
-[data-color="pink"] { --primary-hue: 330; }
-[data-color="cyan"] { --primary-hue: 190; }
+[data-color="blue"] {
+    --primary-hue: 220;
+}
+
+[data-color="purple"] {
+    --primary-hue: 270;
+}
+
+[data-color="green"] {
+    --primary-hue: 150;
+}
+
+[data-color="orange"] {
+    --primary-hue: 35;
+}
+
+[data-color="pink"] {
+    --primary-hue: 330;
+}
+
+[data-color="cyan"] {
+    --primary-hue: 190;
+}
 
 /* Base Styles */
 html {
@@ -133,10 +150,10 @@ body {
     position: absolute;
     width: 200%;
     height: 200%;
-    background: linear-gradient(45deg, 
-        hsla(var(--primary-hue), 70%, 50%, 0.1),
-        hsla(var(--primary-hue), 70%, 60%, 0.05),
-        transparent);
+    background: linear-gradient(45deg,
+            hsla(var(--primary-hue), 70%, 50%, 0.1),
+            hsla(var(--primary-hue), 70%, 60%, 0.05),
+            transparent);
     border-radius: 50%;
     animation: wave-animation 20s linear infinite;
 }
@@ -161,9 +178,17 @@ body {
 }
 
 @keyframes wave-animation {
-    0% { transform: rotate(0deg) scale(1); }
-    50% { transform: rotate(180deg) scale(1.1); }
-    100% { transform: rotate(360deg) scale(1); }
+    0% {
+        transform: rotate(0deg) scale(1);
+    }
+
+    50% {
+        transform: rotate(180deg) scale(1.1);
+    }
+
+    100% {
+        transform: rotate(360deg) scale(1);
+    }
 }
 
 /* App Layout */
@@ -352,8 +377,15 @@ body {
 }
 
 @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.5;
+    }
 }
 
 /* Main Content */
@@ -366,7 +398,7 @@ body {
     transition: margin-left var(--transition-normal);
 }
 
-.sidebar.collapsed + .main-content {
+.sidebar.collapsed+.main-content {
     margin-left: var(--sidebar-collapsed);
 }
 
@@ -422,7 +454,9 @@ body {
     gap: var(--space-sm);
 }
 
-.theme-btn, .color-btn, .user-btn {
+.theme-btn,
+.color-btn,
+.user-btn {
     width: 44px;
     height: 44px;
     background: var(--surface);
@@ -436,7 +470,9 @@ body {
     color: var(--text-secondary);
 }
 
-.theme-btn:hover, .color-btn:hover, .user-btn:hover {
+.theme-btn:hover,
+.color-btn:hover,
+.user-btn:hover {
     background: var(--surface-hover);
     color: var(--text-primary);
     transform: translateY(-2px);
@@ -530,8 +566,15 @@ body {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Glass Cards */
@@ -686,8 +729,15 @@ body {
 }
 
 @keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-10px); }
+
+    0%,
+    100% {
+        transform: translateY(0px);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
 }
 
 .upload-animation {
@@ -704,8 +754,15 @@ body {
 }
 
 @keyframes ripple {
-    0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.3; }
-    100% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
+    0% {
+        transform: translate(-50%, -50%) scale(0.8);
+        opacity: 0.3;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(1.2);
+        opacity: 0;
+    }
 }
 
 .upload-zone h4 {
@@ -830,7 +887,8 @@ body {
     gap: var(--space-md);
 }
 
-.time-current, .time-total {
+.time-current,
+.time-total {
     font-family: var(--font-mono);
     font-size: 0.875rem;
     color: var(--text-secondary);
@@ -930,11 +988,25 @@ body {
 }
 
 /* Black key positioning */
-.piano-key.black[data-note="C#4"] { left: 42px; }
-.piano-key.black[data-note="D#4"] { left: 102px; }
-.piano-key.black[data-note="F#4"] { left: 222px; }
-.piano-key.black[data-note="G#4"] { left: 282px; }
-.piano-key.black[data-note="A#4"] { left: 342px; }
+.piano-key.black[data-note="C#4"] {
+    left: 42px;
+}
+
+.piano-key.black[data-note="D#4"] {
+    left: 102px;
+}
+
+.piano-key.black[data-note="F#4"] {
+    left: 222px;
+}
+
+.piano-key.black[data-note="G#4"] {
+    left: 282px;
+}
+
+.piano-key.black[data-note="A#4"] {
+    left: 342px;
+}
 
 .key-label {
     font-size: 0.875rem;
@@ -1064,8 +1136,15 @@ body {
 }
 
 @keyframes pulse-glow {
-    0%, 100% { box-shadow: var(--shadow-lg); }
-    50% { box-shadow: 0 0 30px rgba(var(--primary-hue), 70%, 50%, 0.5); }
+
+    0%,
+    100% {
+        box-shadow: var(--shadow-lg);
+    }
+
+    50% {
+        box-shadow: 0 0 30px rgba(var(--primary-hue), 70%, 50%, 0.5);
+    }
 }
 
 .chord-name {
@@ -1208,9 +1287,11 @@ body {
 
 .chromatic-circle {
     position: relative;
-    width: 240px;
-    height: 240px;
+    width: 280px;
+    height: 280px;
     margin: 0 auto var(--space-xl);
+    /* border: 1px solid var(--glass-border); */
+    border-radius: 50%;
 }
 
 .note-btn {
@@ -1245,21 +1326,93 @@ body {
     box-shadow: 0 0 20px rgba(var(--primary-hue), 70%, 50%, 0.4);
 }
 
-/* Position notes in circle */
-.note-btn[data-note="C"] { top: 0; left: 50%; transform: translateX(-50%); }
-.note-btn[data-note="C#"] { top: 13%; right: 13%; }
-.note-btn[data-note="D"] { top: 37%; right: 0; }
-.note-btn[data-note="D#"] { bottom: 37%; right: 13%; }
-.note-btn[data-note="E"] { bottom: 0; right: 37%; }
-.note-btn[data-note="F"] { bottom: 0; left: 37%; }
-.note-btn[data-note="F#"] { bottom: 37%; left: 13%; }
-.note-btn[data-note="G"] { top: 37%; left: 0; }
-.note-btn[data-note="G#"] { top: 13%; left: 13%; }
-.note-btn[data-note="A"] { bottom: 0; left: 50%; transform: translateX(-50%); }
-.note-btn[data-note="A#"] { bottom: 13%; right: 37%; }
-.note-btn[data-note="B"] { top: 0; right: 37%; }
+/* Position notes in perfect circle using CSS transforms - each note is 30 degrees apart */
+.note-btn[data-note="C"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) translateY(-116px);
+}
 
-.chord-result, .chord-notes-display {
+.note-btn[data-note="C#"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(30deg) translateY(-116px) rotate(-30deg);
+}
+
+.note-btn[data-note="D"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(60deg) translateY(-116px) rotate(-60deg);
+}
+
+.note-btn[data-note="D#"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(90deg) translateY(-116px) rotate(-90deg);
+}
+
+.note-btn[data-note="E"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(120deg) translateY(-116px) rotate(-120deg);
+}
+
+.note-btn[data-note="F"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(150deg) translateY(-116px) rotate(-150deg);
+}
+
+.note-btn[data-note="F#"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(180deg) translateY(-116px) rotate(-180deg);
+}
+
+.note-btn[data-note="G"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(210deg) translateY(-116px) rotate(-210deg);
+}
+
+.note-btn[data-note="G#"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(240deg) translateY(-116px) rotate(-240deg);
+}
+
+.note-btn[data-note="A"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(270deg) translateY(-116px) rotate(-270deg);
+}
+
+.note-btn[data-note="A#"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(300deg) translateY(-116px) rotate(-300deg);
+}
+
+.note-btn[data-note="B"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(330deg) translateY(-116px) rotate(-330deg);
+}
+
+.chord-result,
+.chord-notes-display {
     text-align: center;
     padding: var(--space-lg);
     background: var(--surface);
@@ -1267,13 +1420,15 @@ body {
     border: 1px solid var(--glass-border);
 }
 
-.result-label, .notes-label {
+.result-label,
+.notes-label {
     font-size: 0.875rem;
     color: var(--text-secondary);
     margin-bottom: var(--space-sm);
 }
 
-.result-value, .notes-list {
+.result-value,
+.notes-list {
     font-size: 1.125rem;
     font-weight: 600;
     color: var(--text-primary);
@@ -1303,26 +1458,125 @@ body {
     color: var(--text-secondary);
 }
 
-.modern-select {
+/* Custom Glassmorphism Dropdown */
+.custom-select {
+    position: relative;
+    width: 100%;
+}
+
+.select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     padding: var(--space-md);
-    background: var(--surface);
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-md);
     color: var(--text-primary);
     font-size: 0.875rem;
+    font-weight: 500;
+    font-family: var(--font-family);
     cursor: pointer;
+    transition: all var(--transition-fast);
+    box-shadow: var(--shadow-sm);
+    user-select: none;
+}
+
+.select-trigger:hover {
+    background: var(--surface-hover);
+    border-color: var(--primary);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+}
+
+.select-trigger.active {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(var(--primary-hue), 70%, 50%, 0.2), var(--shadow-md);
+}
+
+.select-arrow {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
     transition: all var(--transition-fast);
 }
 
-.modern-select:hover {
-    background: var(--surface-hover);
-    border-color: var(--primary);
+.select-trigger:hover .select-arrow {
+    color: var(--primary);
 }
 
-.modern-select:focus {
-    outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(var(--primary-hue), 70%, 50%, 0.1);
+.select-trigger.active .select-arrow {
+    transform: rotate(180deg);
+    color: var(--primary);
+}
+
+.select-options {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: all var(--transition-fast);
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+[data-theme="dark"] .select-options {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.select-options.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.select-option {
+    padding: var(--space-md);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    border-radius: var(--radius-sm);
+    margin: var(--space-xs);
+}
+
+.select-option:hover {
+    background: var(--surface-hover);
+    transform: translateX(4px);
+}
+
+.select-option.selected {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+}
+
+/* Custom scrollbar for dropdown */
+.select-options::-webkit-scrollbar {
+    width: 6px;
+}
+
+.select-options::-webkit-scrollbar-track {
+    background: var(--surface);
+    border-radius: 3px;
+}
+
+.select-options::-webkit-scrollbar-thumb {
+    background: var(--primary);
+    border-radius: 3px;
+}
+
+.select-options::-webkit-scrollbar-thumb:hover {
+    background: var(--primary-light);
 }
 
 /* Theory Piano */
@@ -1336,6 +1590,7 @@ body {
     gap: 0;
     width: fit-content;
     margin: 0 auto;
+    height: 160px;
 }
 
 .piano-octave {
@@ -1346,35 +1601,140 @@ body {
 .theory-piano .piano-key.white {
     width: 50px;
     height: 160px;
+    background: linear-gradient(to bottom, #ffffff, #f8f9fa);
+    border: 1px solid #d1d5db;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    display: flex;
+    color: #374151;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    z-index: 1;
+    position: relative;
+}
+
+.theory-piano .piano-key.white span {
+    color: #374151;
+    font-weight: 600;
+    font-size: 0.875rem;
+    pointer-events: none;
+    user-select: none;
+    text-align: center;
+    line-height: 1;
 }
 
 .theory-piano .piano-key.black {
+    position: absolute;
     width: 30px;
     height: 100px;
-}
-
-/* Adjust black key positions for theory piano */
-.theory-piano .piano-key.black[data-note$="4"] {
-    position: absolute;
+    background: linear-gradient(to bottom, #1f2937, #111827);
+    border: 1px solid #374151;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    z-index: 2;
     top: 0;
 }
 
-.theory-piano .piano-key.black[data-note="C#4"] { left: 35px; }
-.theory-piano .piano-key.black[data-note="D#4"] { left: 85px; }
-.theory-piano .piano-key.black[data-note="F#4"] { left: 185px; }
-.theory-piano .piano-key.black[data-note="G#4"] { left: 235px; }
-.theory-piano .piano-key.black[data-note="A#4"] { left: 285px; }
-
-.theory-piano .piano-key.black[data-note$="5"] {
-    position: absolute;
-    top: 0;
+.theory-piano .piano-key.black span {
+    color: white;
+    font-weight: 600;
+    font-size: 0.75rem;
+    pointer-events: none;
+    user-select: none;
 }
 
-.theory-piano .piano-key.black[data-note="C#5"] { left: 385px; }
-.theory-piano .piano-key.black[data-note="D#5"] { left: 435px; }
-.theory-piano .piano-key.black[data-note="F#5"] { left: 535px; }
-.theory-piano .piano-key.black[data-note="G#5"] { left: 585px; }
-.theory-piano .piano-key.black[data-note="A#5"] { left: 635px; }
+/* Black key positions - centered between white keys */
+/* First octave (C4-B4) */
+.theory-piano .piano-octave:nth-child(1) .piano-key.black[data-note="C#4"] {
+    left: 37.5px;
+    /* Between C4 and D4 */
+}
+
+.theory-piano .piano-octave:nth-child(1) .piano-key.black[data-note="D#4"] {
+    left: 87.5px;
+    /* Between D4 and E4 */
+}
+
+.theory-piano .piano-octave:nth-child(1) .piano-key.black[data-note="F#4"] {
+    left: 187.5px;
+    /* Between F4 and G4 */
+}
+
+.theory-piano .piano-octave:nth-child(1) .piano-key.black[data-note="G#4"] {
+    left: 237.5px;
+    /* Between G4 and A4 */
+}
+
+.theory-piano .piano-octave:nth-child(1) .piano-key.black[data-note="A#4"] {
+    left: 287.5px;
+    /* Between A4 and B4 */
+}
+
+/* Second octave (C5-B5) */
+.theory-piano .piano-octave:nth-child(2) .piano-key.black[data-note="C#5"] {
+    left: 37.5px;
+    /* Between C5 and D5 (relative to second octave) */
+}
+
+.theory-piano .piano-octave:nth-child(2) .piano-key.black[data-note="D#5"] {
+    left: 87.5px;
+    /* Between D5 and E5 */
+}
+
+.theory-piano .piano-octave:nth-child(2) .piano-key.black[data-note="F#5"] {
+    left: 187.5px;
+    /* Between F5 and G5 */
+}
+
+.theory-piano .piano-octave:nth-child(2) .piano-key.black[data-note="G#5"] {
+    left: 237.5px;
+    /* Between G5 and A5 */
+}
+
+.theory-piano .piano-octave:nth-child(2) .piano-key.black[data-note="A#5"] {
+    left: 287.5px;
+    /* Between A5 and B5 */
+}
+
+/* Hover effects for theory piano */
+.theory-piano .piano-key:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.theory-piano .piano-key.black:hover {
+    transform: translateY(-2px);
+}
+
+/* Highlighted state for chord visualization */
+.theory-piano .piano-key.highlighted {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light)) !important;
+    color: white !important;
+    box-shadow: 0 0 20px rgba(var(--primary-hue), 70%, 50%, 0.4) !important;
+    transform: scale(0.98);
+}
+
+.theory-piano .piano-key.highlighted span {
+    color: white !important;
+}
+
+/* Dark mode adjustments for theory piano */
+[data-theme="dark"] .theory-piano .piano-key.white {
+    background: linear-gradient(to bottom, #f8f9fa, #e5e7eb);
+    border-color: #9ca3af;
+}
+
+[data-theme="dark"] .theory-piano .piano-key.white span {
+    color: #374151;
+}
 
 /* Practice Mode */
 .practice-layout {
@@ -1579,7 +1939,8 @@ body {
     margin-bottom: var(--space-sm);
 }
 
-.setting-slider, .setting-select {
+.setting-slider,
+.setting-select {
     width: 100%;
     padding: var(--space-md);
     background: var(--surface);
@@ -1609,7 +1970,8 @@ body {
     box-shadow: var(--shadow-sm);
 }
 
-.theme-options, .color-options {
+.theme-options,
+.color-options {
     display: flex;
     gap: var(--space-md);
 }
@@ -1783,8 +2145,13 @@ body {
 }
 
 @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
 }
 
 .loading-text {
@@ -1798,21 +2165,21 @@ body {
     .sidebar {
         transform: translateX(-100%);
     }
-    
+
     .sidebar.show {
         transform: translateX(0);
     }
-    
+
     .main-content {
         margin-left: 0;
     }
-    
+
     .studio-layout,
     .theory-grid,
     .practice-grid {
         grid-template-columns: 1fr;
     }
-    
+
     .game-modes,
     .stats-grid {
         grid-template-columns: 1fr;
@@ -1824,19 +2191,19 @@ body {
         --space-xl: 1.5rem;
         --space-2xl: 2rem;
     }
-    
+
     .top-bar {
         padding: 0 var(--space-lg);
     }
-    
+
     .content-container {
         padding: var(--space-lg);
     }
-    
+
     .piano-keyboard {
         transform: scale(0.8);
     }
-    
+
     .chromatic-circle {
         transform: scale(0.8);
     }
@@ -1846,19 +2213,19 @@ body {
     .top-bar-right {
         gap: var(--space-sm);
     }
-    
+
     .theme-controls {
         gap: var(--space-xs);
     }
-    
+
     .piano-keyboard {
         transform: scale(0.7);
     }
-    
+
     .upload-zone {
         padding: var(--space-xl);
     }
-    
+
     .upload-circle {
         width: 60px;
         height: 60px;
