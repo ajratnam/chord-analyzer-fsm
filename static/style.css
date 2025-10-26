@@ -1882,6 +1882,79 @@ body {
     color: var(--text-primary);
 }
 
+.question-chord {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: var(--space-md);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.question-notes {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: var(--space-md);
+    font-family: var(--font-mono);
+}
+
+.question-instruction {
+    font-size: 1.125rem;
+    color: var(--text-secondary);
+    margin-bottom: var(--space-lg);
+}
+
+.chord-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+    margin-top: var(--space-xl);
+}
+
+.chord-option-btn {
+    padding: var(--space-lg);
+    background: var(--surface);
+    border: 2px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.chord-option-btn:hover {
+    background: var(--surface-hover);
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.chord-option-btn.selected {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: white;
+}
+
+.chord-option-btn.correct {
+    border-color: var(--success);
+    background: var(--success);
+    color: white;
+    animation: correctPulse 0.6s ease;
+}
+
+.chord-option-btn.incorrect {
+    border-color: var(--error);
+    background: var(--error);
+    color: white;
+    animation: incorrectShake 0.6s ease;
+}
+
+.chord-option-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
 .practice-piano-container {
     margin-bottom: var(--space-xl);
 }
@@ -1897,14 +1970,299 @@ body {
     box-shadow: var(--shadow-lg);
 }
 
+.practice-piano.hidden {
+    display: none;
+}
+
+.practice-piano.two-octave {
+    width: 840px;
+    /* 14 white keys * 60px */
+}
+
+.practice-piano .piano-key {
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.1s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: var(--shadow);
+    border: 1px solid #b8c1d1;
+}
+
+.practice-piano .piano-key.white {
+    width: 60px;
+    height: 100%;
+    background: linear-gradient(to bottom, #fff, #f3f4f6);
+    color: #374151;
+    z-index: 1;
+    justify-content: flex-end;
+    padding-bottom: var(--space-md);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.practice-piano .piano-key.black {
+    position: absolute;
+    width: 36px;
+    height: 60%;
+    background: linear-gradient(to bottom, #4a5568, #2d3748);
+    color: white;
+    z-index: 2;
+    top: 0;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    justify-content: center;
+    padding: var(--space-sm) 0;
+}
+
+/* Black key positioning for practice piano */
+.practice-piano .piano-key.black[data-note="C#4"] {
+    left: 42px;
+}
+
+.practice-piano .piano-key.black[data-note="D#4"] {
+    left: 102px;
+}
+
+.practice-piano .piano-key.black[data-note="F#4"] {
+    left: 222px;
+}
+
+.practice-piano .piano-key.black[data-note="G#4"] {
+    left: 282px;
+}
+
+.practice-piano .piano-key.black[data-note="A#4"] {
+    left: 342px;
+}
+
+.practice-piano .piano-key:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.practice-piano .piano-key.black:hover {
+    transform: translateY(-2px);
+}
+
+.practice-piano .piano-key.selected {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+    transform: scale(0.98);
+}
+
+.practice-piano .piano-key.highlighted {
+    background: linear-gradient(135deg, var(--warning), #fbbf24);
+    color: white;
+    animation: pulse 1s infinite;
+}
+
+.practice-piano .piano-key.correct {
+    background: linear-gradient(135deg, var(--success), #34d399) !important;
+    color: white !important;
+    animation: correctPulse 0.6s ease !important;
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.6) !important;
+}
+
+.practice-piano .piano-key.incorrect {
+    background: linear-gradient(135deg, var(--error), #f87171) !important;
+    color: white !important;
+    animation: incorrectShake 0.6s ease !important;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.6) !important;
+}
+
+/* Black key positioning for practice piano */
+.practice-piano .piano-key.black[data-note="C#4"] {
+    left: 42px;
+}
+
+.practice-piano .piano-key.black[data-note="D#4"] {
+    left: 102px;
+}
+
+.practice-piano .piano-key.black[data-note="F#4"] {
+    left: 222px;
+}
+
+.practice-piano .piano-key.black[data-note="G#4"] {
+    left: 282px;
+}
+
+.practice-piano .piano-key.black[data-note="A#4"] {
+    left: 342px;
+}
+
+/* Black key positioning for second octave */
+.practice-piano .piano-key.black[data-note="C#5"] {
+    left: 462px;
+}
+
+.practice-piano .piano-key.black[data-note="D#5"] {
+    left: 522px;
+}
+
+.practice-piano .piano-key.black[data-note="F#5"] {
+    left: 642px;
+}
+
+.practice-piano .piano-key.black[data-note="G#5"] {
+    left: 702px;
+}
+
+.practice-piano .piano-key.black[data-note="A#5"] {
+    left: 762px;
+}
+
+/* Submit Button */
+.submit-container {
+    margin-top: var(--space-xl);
+    text-align: center;
+}
+
+.submit-btn {
+    padding: var(--space-md) var(--space-xl);
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    border: none;
+    border-radius: var(--radius-lg);
+    color: white;
+    font-size: 1.125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin: 0 auto;
+}
+
+.submit-btn:hover {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.submit-btn:active {
+    transform: translateY(0);
+}
+
+/* Next Question Button */
+.next-question-container {
+    margin-top: var(--space-lg);
+    text-align: center;
+}
+
+.next-question-btn {
+    padding: var(--space-md) var(--space-xl);
+    background: linear-gradient(135deg, var(--success), #34d399);
+    border: none;
+    border-radius: var(--radius-lg);
+    color: white;
+    font-size: 1.125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin: 0 auto;
+}
+
+.next-question-btn:hover {
+    background: linear-gradient(135deg, #059669, var(--success));
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.next-question-btn:active {
+    transform: translateY(0);
+}
+
 .practice-feedback {
     text-align: center;
-    min-height: 60px;
+    min-height: 80px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.125rem;
     font-weight: 600;
+    padding: var(--space-lg);
+    border-radius: var(--radius-md);
+}
+
+.feedback-correct {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    color: var(--success);
+    font-size: 1.25rem;
+}
+
+.feedback-correct i {
+    font-size: 1.5rem;
+}
+
+.feedback-incorrect {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+    color: var(--error);
+    font-size: 1.125rem;
+}
+
+.feedback-incorrect i {
+    font-size: 1.5rem;
+}
+
+@keyframes correctPulse {
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 20px rgba(16, 185, 129, 0.8);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes incorrectShake {
+
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    10%,
+    30%,
+    50%,
+    70%,
+    90% {
+        transform: translateX(-3px);
+    }
+
+    20%,
+    40%,
+    60%,
+    80% {
+        transform: translateX(3px);
+    }
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.7;
+    }
 }
 
 /* Settings */
