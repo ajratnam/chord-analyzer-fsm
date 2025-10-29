@@ -1,15 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ChordFlow - Advanced Music Analysis Studio</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script src="https://unpkg.com/soundfont-player@0.12.0/dist/soundfont-player.js"></script>
 </head>
+
 <body>
     <!-- Animated Background -->
     <div class="animated-bg">
@@ -32,7 +36,7 @@
                         <span>Music Studio</span>
                     </div>
                 </div>
-                
+
                 <!-- <button class="sidebar-toggle" id="sidebarToggle">
                     <i class="fas fa-bars"></i>
                 </button> -->
@@ -106,7 +110,7 @@
                         <button class="theme-btn" id="themeBtn" title="Toggle Theme">
                             <i class="fas fa-moon"></i>
                         </button>
-                        
+
                         <div class="color-picker">
                             <button class="color-btn" id="colorBtn" title="Choose Color">
                                 <div class="color-preview"></div>
@@ -216,7 +220,8 @@
                                             <i class="fas fa-volume-up"></i>
                                         </button>
                                         <div class="volume-slider-container">
-                                            <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="80">
+                                            <input type="range" class="volume-slider" id="volumeSlider" min="0"
+                                                max="100" value="80">
                                         </div>
                                     </div>
                                 </div>
@@ -461,7 +466,7 @@
                                             <div class="piano-key white" data-note="G4"><span>G</span></div>
                                             <div class="piano-key white" data-note="A4"><span>A</span></div>
                                             <div class="piano-key white" data-note="B4"><span>B</span></div>
-                                            
+
                                             <div class="piano-key black" data-note="C#4"><span>C#</span></div>
                                             <div class="piano-key black" data-note="D#4"><span>D#</span></div>
                                             <div class="piano-key black" data-note="F#4"><span>F#</span></div>
@@ -477,7 +482,7 @@
                                             <div class="piano-key white" data-note="G5"><span>G</span></div>
                                             <div class="piano-key white" data-note="A5"><span>A</span></div>
                                             <div class="piano-key white" data-note="B5"><span>B</span></div>
-                                            
+
                                             <div class="piano-key black" data-note="C#5"><span>C#</span></div>
                                             <div class="piano-key black" data-note="D#5"><span>D#</span></div>
                                             <div class="piano-key black" data-note="F#5"><span>F#</span></div>
@@ -735,12 +740,18 @@
                                     <div class="setting-item">
                                         <label>Accent Color</label>
                                         <div class="color-options">
-                                            <div class="color-swatch active" data-color="blue" style="background: #3b82f6;"></div>
-                                            <div class="color-swatch" data-color="purple" style="background: #8b5cf6;"></div>
-                                            <div class="color-swatch" data-color="green" style="background: #10b981;"></div>
-                                            <div class="color-swatch" data-color="orange" style="background: #f59e0b;"></div>
-                                            <div class="color-swatch" data-color="pink" style="background: #ec4899;"></div>
-                                            <div class="color-swatch" data-color="cyan" style="background: #06b6d4;"></div>
+                                            <div class="color-swatch active" data-color="blue"
+                                                style="background: #3b82f6;"></div>
+                                            <div class="color-swatch" data-color="purple" style="background: #8b5cf6;">
+                                            </div>
+                                            <div class="color-swatch" data-color="green" style="background: #10b981;">
+                                            </div>
+                                            <div class="color-swatch" data-color="orange" style="background: #f59e0b;">
+                                            </div>
+                                            <div class="color-swatch" data-color="pink" style="background: #ec4899;">
+                                            </div>
+                                            <div class="color-swatch" data-color="cyan" style="background: #06b6d4;">
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -765,4 +776,5 @@
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
+
 </html>

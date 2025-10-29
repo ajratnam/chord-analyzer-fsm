@@ -1245,36 +1245,36 @@ class ChordFlowApp {
             // Create 2-octave piano for chord-to-keys mode
             const pianoHTML = `
                 <!-- First Octave (C4-B4) -->
-                <div class="piano-key white" data-note="C4"><span>C</span></div>
-                <div class="piano-key white" data-note="D4"><span>D</span></div>
-                <div class="piano-key white" data-note="E4"><span>E</span></div>
-                <div class="piano-key white" data-note="F4"><span>F</span></div>
-                <div class="piano-key white" data-note="G4"><span>G</span></div>
-                <div class="piano-key white" data-note="A4"><span>A</span></div>
-                <div class="piano-key white" data-note="B4"><span>B</span></div>
+                <div class="piano-key white" data-note="C4"><span></span></div>
+                <div class="piano-key white" data-note="D4"><span></span></div>
+                <div class="piano-key white" data-note="E4"><span></span></div>
+                <div class="piano-key white" data-note="F4"><span></span></div>
+                <div class="piano-key white" data-note="G4"><span></span></div>
+                <div class="piano-key white" data-note="A4"><span></span></div>
+                <div class="piano-key white" data-note="B4"><span></span></div>
                 
                 <!-- Second Octave (C5-B5) -->
-                <div class="piano-key white" data-note="C5"><span>C</span></div>
-                <div class="piano-key white" data-note="D5"><span>D</span></div>
-                <div class="piano-key white" data-note="E5"><span>E</span></div>
-                <div class="piano-key white" data-note="F5"><span>F</span></div>
-                <div class="piano-key white" data-note="G5"><span>G</span></div>
-                <div class="piano-key white" data-note="A5"><span>A</span></div>
-                <div class="piano-key white" data-note="B5"><span>B</span></div>
+                <div class="piano-key white" data-note="C5"><span></span></div>
+                <div class="piano-key white" data-note="D5"><span></span></div>
+                <div class="piano-key white" data-note="E5"><span></span></div>
+                <div class="piano-key white" data-note="F5"><span></span></div>
+                <div class="piano-key white" data-note="G5"><span></span></div>
+                <div class="piano-key white" data-note="A5"><span></span></div>
+                <div class="piano-key white" data-note="B5"><span></span></div>
                 
                 <!-- Black Keys First Octave -->
-                <div class="piano-key black" data-note="C#4"><span>C#</span></div>
-                <div class="piano-key black" data-note="D#4"><span>D#</span></div>
-                <div class="piano-key black" data-note="F#4"><span>F#</span></div>
-                <div class="piano-key black" data-note="G#4"><span>G#</span></div>
-                <div class="piano-key black" data-note="A#4"><span>A#</span></div>
+                <div class="piano-key black" data-note="C#4"><span></span></div>
+                <div class="piano-key black" data-note="D#4"><span></span></div>
+                <div class="piano-key black" data-note="F#4"><span></span></div>
+                <div class="piano-key black" data-note="G#4"><span></span></div>
+                <div class="piano-key black" data-note="A#4"><span></span></div>
                 
                 <!-- Black Keys Second Octave -->
-                <div class="piano-key black" data-note="C#5"><span>C#</span></div>
-                <div class="piano-key black" data-note="D#5"><span>D#</span></div>
-                <div class="piano-key black" data-note="F#5"><span>F#</span></div>
-                <div class="piano-key black" data-note="G#5"><span>G#</span></div>
-                <div class="piano-key black" data-note="A#5"><span>A#</span></div>
+                <div class="piano-key black" data-note="C#5"><span></span></div>
+                <div class="piano-key black" data-note="D#5"><span></span></div>
+                <div class="piano-key black" data-note="F#5"><span></span></div>
+                <div class="piano-key black" data-note="G#5"><span></span></div>
+                <div class="piano-key black" data-note="A#5"><span></span></div>
             `;
             
             practicePianoContainer.innerHTML = pianoHTML;
@@ -1404,15 +1404,136 @@ class ChordFlowApp {
         return chord;
     }
 
+    // Generate different chord interpretations using any of the notes from the question
+    generateChordVariations(notes) {
+        const variations = [];
+        const allPossibleRoots = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        
+        // For each note in the question, generate various chord types with that note as root
+        for (let rootNote of notes) {
+            // Generate different chord qualities for this root
+            const chordTypes = [
+                { name: 'Major', intervals: [0, 4, 7] },
+                { name: 'Minor', intervals: [0, 3, 7] },
+                { name: 'Dominant 7th', intervals: [0, 4, 7, 10] },
+                { name: 'Major 7th', intervals: [0, 4, 7, 11] },
+                { name: 'Minor 7th', intervals: [0, 3, 7, 10] },
+                { name: 'Augmented', intervals: [0, 4, 8] },
+                { name: 'Diminished', intervals: [0, 3, 6] },
+                { name: 'Sus2', intervals: [0, 2, 7] },
+                { name: 'Sus4', intervals: [0, 5, 7] }
+            ];
+            
+            for (let chordType of chordTypes) {
+                const chordName = `${rootNote} ${chordType.name}`;
+                
+                // Check if this chord shares some notes with the question
+                const chordNotes = this.getNotesFromIntervals(rootNote, chordType.intervals);
+                const sharedNotes = chordNotes.filter(note => notes.includes(note));
+                
+                // Include if it shares at least 2 notes with the question (to make it plausible)
+                if (sharedNotes.length >= 2 && !variations.includes(chordName)) {
+                    variations.push(chordName);
+                }
+            }
+        }
+        
+        return variations;
+    }
+
+    // Helper function to get chord notes from root and intervals
+    getNotesFromIntervals(rootNote, intervals) {
+        const noteOrder = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const rootIndex = noteOrder.indexOf(rootNote);
+        
+        return intervals.map(interval => {
+            const noteIndex = (rootIndex + interval) % 12;
+            return noteOrder[noteIndex];
+        });
+    }
+
+    // Analyze chord with a specific root note
+    analyzeChordFromRoot(notes, rootNote) {
+        const noteOrder = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const rootIndex = noteOrder.indexOf(rootNote);
+        
+        if (rootIndex === -1) return null;
+        
+        const intervals = notes.map(note => {
+            const noteIndex = noteOrder.indexOf(note);
+            return (noteIndex - rootIndex + 12) % 12;
+        }).sort((a, b) => a - b);
+
+        // Check for major triad (0, 4, 7)
+        if (intervals.includes(0) && intervals.includes(4) && intervals.includes(7)) {
+            if (intervals.length === 3) {
+                return { name: `${rootNote} Major`, root: rootNote, quality: 'Mj' };
+            } else if (intervals.includes(11)) {
+                return { name: `${rootNote} Major 7th`, root: rootNote, quality: 'Mj7' };
+            } else if (intervals.includes(10)) {
+                return { name: `${rootNote} Dominant 7th`, root: rootNote, quality: 'Dom7' };
+            }
+        }
+        
+        // Check for minor triad (0, 3, 7)
+        if (intervals.includes(0) && intervals.includes(3) && intervals.includes(7)) {
+            if (intervals.length === 3) {
+                return { name: `${rootNote} Minor`, root: rootNote, quality: 'Mn' };
+            } else if (intervals.includes(10)) {
+                return { name: `${rootNote} Minor 7th`, root: rootNote, quality: 'Mn7' };
+            }
+        }
+        
+        // Check for augmented triad (0, 4, 8)
+        if (intervals.length === 3 && intervals.includes(0) && intervals.includes(4) && intervals.includes(8)) {
+            return { name: `${rootNote} Augmented`, root: rootNote, quality: 'Aug' };
+        }
+        
+        // Check for diminished triad (0, 3, 6)
+        if (intervals.includes(0) && intervals.includes(3) && intervals.includes(6)) {
+            return { name: `${rootNote} Diminished`, root: rootNote, quality: 'Dim' };
+        }
+
+        return null;
+    }
+
+    // Generate related chords (same root, different quality)
+    generateRelatedChord(rootNote) {
+        const qualities = ['Major', 'Minor', 'Dominant 7th', 'Major 7th', 'Minor 7th'];
+        const randomQuality = qualities[Math.floor(Math.random() * qualities.length)];
+        return `${rootNote} ${randomQuality}`;
+    }
+
     generateChordOptions() {
         const correctAnswer = this.currentQuestion.name;
+        const questionNotes = this.currentQuestion.notes;
+        const correctRoot = this.currentQuestion.root;
         const options = [correctAnswer];
         
-        // Generate 3 wrong options
+        // Generate one chord for each note in the question (excluding the correct root)
+        const chordTypes = ['Major', 'Minor', 'Diminished', 'Augmented', 'Dominant 7th', 'Major 7th', 'Minor 7th'];
+        
+        for (let note of questionNotes) {
+            if (note !== correctRoot && options.length < 4) {
+                // Pick a random chord type for this root note
+                const randomType = chordTypes[Math.floor(Math.random() * chordTypes.length)];
+                const chordName = `${note} ${randomType}`;
+                
+                if (!options.includes(chordName)) {
+                    options.push(chordName);
+                }
+            }
+        }
+        
+        // If we still need more options (in case of fewer notes), add related chords
         while (options.length < 4) {
-            const randomChord = this.generateRandomChord();
-            if (!options.includes(randomChord.name)) {
-                options.push(randomChord.name);
+            // Generate a chord using one of the question notes as root with different quality
+            const randomNote = questionNotes[Math.floor(Math.random() * questionNotes.length)];
+            const randomType = chordTypes[Math.floor(Math.random() * chordTypes.length)];
+            const relatedChord = `${randomNote} ${randomType}`;
+            
+            if (!options.includes(relatedChord)) {
+                options.push(relatedChord);
             }
         }
         
