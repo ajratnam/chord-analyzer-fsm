@@ -1294,6 +1294,21 @@ body {
     border-radius: 50%;
 }
 
+/* Add a center dot to show the origin of the lines */
+.chromatic-circle::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    background: var(--primary);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 10px rgba(var(--primary-hue), 70%, 50%, 0.5);
+    z-index: 10;
+}
+
 .note-btn {
     position: absolute;
     width: 48px;
@@ -1324,6 +1339,99 @@ body {
     border-color: var(--primary);
     transform: scale(1.1);
     box-shadow: 0 0 20px rgba(var(--primary-hue), 70%, 50%, 0.4);
+    position: relative;
+}
+
+/* Add a line from center to selected note */
+.note-btn.active::before {
+    content: '';
+    position: absolute;
+    width: 2px;
+    height: 116px;
+    /* Distance from center to note button */
+    background: linear-gradient(to bottom, var(--primary), transparent);
+    top: 140px;
+    left: 50%;
+    transform-origin: top center;
+    z-index: -1;
+    opacity: 0.8;
+}
+
+/* Position the line for each note */
+.note-btn[data-note="C"].active::before {
+    transform: translate(-50%, -100%) rotate(0deg);
+}
+
+.note-btn[data-note="C#"].active::before {
+    transform: translate(-50%, -100%) rotate(30deg);
+}
+
+.note-btn[data-note="D"].active::before {
+    transform: translate(-50%, -100%) rotate(60deg);
+}
+
+.note-btn[data-note="D#"].active::before {
+    transform: translate(-50%, -100%) rotate(90deg);
+}
+
+.note-btn[data-note="E"].active::before {
+    transform: translate(-50%, -100%) rotate(120deg);
+}
+
+.note-btn[data-note="F"].active::before {
+    transform: translate(-50%, -100%) rotate(150deg);
+}
+
+.note-btn[data-note="F#"].active::before {
+    transform: translate(-50%, -100%) rotate(180deg);
+}
+
+.note-btn[data-note="G"].active::before {
+    transform: translate(-50%, -100%) rotate(210deg);
+}
+
+.note-btn[data-note="G#"].active::before {
+    transform: translate(-50%, -100%) rotate(240deg);
+}
+
+.note-btn[data-note="A"].active::before {
+    transform: translate(-50%, -100%) rotate(270deg);
+}
+
+.note-btn[data-note="A#"].active::before {
+    transform: translate(-50%, -100%) rotate(300deg);
+}
+
+.note-btn[data-note="B"].active::before {
+    transform: translate(-50%, -100%) rotate(330deg);
+}
+
+/* Add a pulsing circle border around active notes */
+.note-btn.active::after {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    right: -8px;
+    bottom: -8px;
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    animation: pulse-border 2s infinite;
+    z-index: -1;
+}
+
+@keyframes pulse-border {
+
+    0%,
+    100% {
+        opacity: 0.6;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.1);
+    }
 }
 
 /* Position notes in perfect circle using CSS transforms - each note is 30 degrees apart */

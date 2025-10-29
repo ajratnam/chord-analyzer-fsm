@@ -995,7 +995,7 @@ class ChordFlowApp {
 
         const pattern = sortedNotes.join(',');
         return chordPatterns[pattern] || { 
-            name: `${sortedNotes.join(', ')} chord`, 
+            name: null, 
             root: null, 
             quality: null 
         };
